@@ -1,0 +1,74 @@
+stages:
+  - validate      # lint + typecheck run in parallel here
+  - security
+  - test
+
+variables:
+  UV_VERSION: "0.11.7"
+  PYTHON_VERSION: "3.13"
+
+.backend-base:
+  image: python:${PYTHON_VERSION}-slim
+  cache:
+    key: "$CI_COMMIT_REF_SLUG-backend"
+    paths:
+      - backend/.venv/
+      - ~/.cache/uv/
+  before_script:
+    - pip install uv==${UV_VERSION}
+    - cd backend
+    - uv sync --frozen
+  rules:
+    - changes:
+        - backend/**/*
+
+    - when: never # only run for backend changes, skip for frontend or other changes
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+  interruptible: true
+
+# ── VALIDATE (parallel) ──────────────────────────────────────────────────────
+
+ruff-lint:
+  extends: .backend-base
+  stage: validate
+  script:
+    - uv run ruff check .
+    - uv run ruff format --check .
+  allow_failure: false
+
+mypy-check:
+  extends: .backend-base
+  stage: validate
+  script:
+    - uv run mypy app/
+  allow_failure: false
+
+# ── SECURITY ─────────────────────────────────────────────────────────────────
+
+bandit-scan:
+  extends: .backend-base
+  stage: security
+  script:
+    - uv run bandit -r app/ -c pyproject.toml
+  allow_failure: false
+
+# ── TEST ─────────────────────────────────────────────────────────────────────
+
+# pytest:
+#   extends: .backend-base
+#   stage: test
+#   script:
+#     - uv run pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=xml
+#   coverage: '/TOTAL.*\s+(\d+%)$/'
+#   artifacts:
+#     reports:
+#       coverage_report:
+#         coverage_format: cobertura
+#         path: backend/coverage.xml
+#     when: always
+#     expire_in: 7 days
+#   allow_failure: false

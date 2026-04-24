@@ -22,6 +22,7 @@ repos:
       additional_dependencies: 
         - pydantic
         - fastapi
+        - types-PyYAML
       stages: [pre-commit]        
 
 # Bandit: security linter , good for auth and database code

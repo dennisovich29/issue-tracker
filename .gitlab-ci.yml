@@ -1,0 +1,10 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "feature/ci-pipeline"  # ← temporary for testing pipeline, remove this line after verifying the pipeline works
+
+include:
+  - local: .gitlab/ci/backend.yml
+  # - local: .gitlab/ci/frontend.yml
+  # - local: .gitlab/ci/deploy.yml
