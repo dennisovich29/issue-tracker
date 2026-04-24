@@ -8,7 +8,7 @@ from app.models.base import TimestampMixin
 class Issue(Base, TimestampMixin):
     __tablename__ = "issues"
 
-    id = Column(String, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False)
     description = Column(Text)
 
