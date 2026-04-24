@@ -1,0 +1,38 @@
+# python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# virtual environment — never commit this
+.venv/
+
+# environment files
+.env
+.env.local
+
+# uv
+uv.lock.bak
+
+# database
+*.db
+*.sqlite3
+
+# alembic — don't ignore versions/ but ignore this
+alembic/versions/*.pyc
+
+# coverage reports
+.coverage
+coverage.xml
+htmlcov/
+
+# build
+dist/
+build/
+*.egg-info/
+
+# logs
+*.log
+logs/
