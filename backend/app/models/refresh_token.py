@@ -22,7 +22,7 @@ class RefreshToken(Base, TimestampMixin):
 
 
 """
-⚡ How this fits your future Redis migration
+future Redis migration
 
 Later when you switch:
 
