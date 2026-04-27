@@ -5,6 +5,11 @@ import yaml
 
 
 def export_schema() -> None:
+    # Ensure backend/ is on sys.path when run from the repo root
+    backend_dir = str(Path(__file__).resolve().parents[1])
+    if backend_dir not in sys.path:
+        sys.path.insert(0, backend_dir)
+
     try:
         from app.main import app
     except ImportError as e:

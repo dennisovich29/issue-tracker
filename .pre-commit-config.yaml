@@ -39,7 +39,7 @@ repos:
   hooks:
     - id: export-openapi
       name: Export OpenAPI schema
-      entry: python backend/scripts/export_openapi.py
+      entry: uv run --project backend python backend/scripts/export_openapi.py
       language: system
       pass_filenames: false
       files: ^backend/app/(api|schemas|models)/.*\.py$

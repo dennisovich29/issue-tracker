@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String
+
 from app.core.db import Base
 from app.models.base import TimestampMixin
 
