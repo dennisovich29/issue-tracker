@@ -1,0 +1,75 @@
+stages:
+  - validate
+  - security
+  - test
+
+variables:
+  PNPM_VERSION: "10"
+  NODE_VERSION: "20"
+
+.frontend-base:
+  image: node:${NODE_VERSION}-alpine
+  cache:
+    key:
+      files:
+        - frontend/pnpm-lock.yaml
+      prefix: "$CI_COMMIT_REF_SLUG-frontend"
+    paths:
+      - frontend/node_modules/
+      - ~/.local/share/pnpm/store/
+  before_script:
+    - corepack enable
+    - cd frontend
+    - pnpm install --frozen-lockfile
+  rules:
+    - changes:
+        - frontend/**/*
+    - when: never
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+  interruptible: true
+
+# ── VALIDATE (parallel) ──────────────────────────────────────────────────────
+
+eslint:
+  extends: .frontend-base
+  stage: validate
+  script:
+    - pnpm lint
+  allow_failure: false
+
+prettier-check:
+  extends: .frontend-base
+  stage: validate
+  script:
+    - pnpm prettier --check .
+  allow_failure: false
+
+# ── SECURITY ─────────────────────────────────────────────────────────────────
+
+pnpm-audit:
+  extends: .frontend-base
+  stage: security
+  script:
+    - pnpm audit --audit-level=moderate
+  allow_failure: true
+
+# Test: add if you have tests
+# test:
+#   extends: .frontend-base
+#   stage: test
+#   script:
+#     - pnpm test
+#   allow_failure: false
+
+build:
+  extends: .frontend-base
+  stage: test
+  script:
+    - pnpm build
+  artifacts:
+    paths:
+      - frontend/.next/
