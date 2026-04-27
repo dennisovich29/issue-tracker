@@ -46,7 +46,21 @@ repos:
 
 # - Frontend ----------------------------------------------------------------------
 
+- repo: https://github.com/pre-commit/mirrors-eslint
+  rev: v9.0.0
+  hooks:
+    - id: eslint
+      files: ^frontend/.*\\.(js|jsx|ts|tsx)$
+      stages: [pre-commit]
 
+# If you use prettier:
+- repo: https://github.com/rbubley/mirrors-prettier
+  rev: v3.2.5
+  hooks:
+    - id: prettier
+      files: ^frontend/.*\\.(js|jsx|ts|tsx|css|md)$
+      stages: [pre-commit]
+      
 # - Shared ----------------------------------------------------------------------
 
 - repo: local
