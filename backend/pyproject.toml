@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Issue tracker REST API"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.18.4",
     "fastapi>=0.136.1",
+    "psycopg>=3.3.3",
     "pydantic>=2.13.3",
     "uvicorn[standard]>=0.46.0",
 ]
