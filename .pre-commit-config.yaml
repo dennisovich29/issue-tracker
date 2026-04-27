@@ -13,16 +13,15 @@ repos:
       files: ^backend/.*\.py$
       stages: [pre-commit]        
       
-# Mypy : type checking
-- repo: https://github.com/pre-commit/mirrors-mypy
-  rev: v1.20.2
+# Mypy : type checking (local hook so it uses the backend venv with all deps)
+- repo: local
   hooks:
     - id: mypy
+      name: mypy
+      entry: uv run --project backend mypy --config-file backend/pyproject.toml backend/
+      language: system
       files: ^backend/.*\.py$
-      additional_dependencies: 
-        - pydantic
-        - fastapi
-        - types-PyYAML
+      pass_filenames: false
       stages: [pre-commit]        
 
 # Bandit: security linter , good for auth and database code

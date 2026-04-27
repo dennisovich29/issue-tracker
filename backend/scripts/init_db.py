@@ -6,7 +6,7 @@ from app.core.db import Base, engine
 from app.models import comment, issue, user  # noqa
 
 
-async def init_db():
+async def init_db() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
