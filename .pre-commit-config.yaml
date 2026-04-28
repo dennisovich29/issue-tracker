@@ -46,11 +46,14 @@ repos:
 
 # - Frontend ----------------------------------------------------------------------
 
-- repo: https://github.com/pre-commit/mirrors-eslint
-  rev: v9.0.0
+- repo: local
   hooks:
     - id: eslint
-      files: ^frontend/.*\\.(js|jsx|ts|tsx)$
+      name: eslint (frontend)
+      entry: bash -c 'cd frontend && pnpm lint'
+      language: system
+      files: ^frontend/.*\.(js|jsx|ts|tsx)$
+      pass_filenames: false
       stages: [pre-commit]
 
 # If you use prettier:
@@ -58,7 +61,7 @@ repos:
   rev: v3.2.5
   hooks:
     - id: prettier
-      files: ^frontend/.*\\.(js|jsx|ts|tsx|css|md)$
+      files: ^frontend/.*\.(js|jsx|ts|tsx|css|md)$
       stages: [pre-commit]
       
 # - Shared ----------------------------------------------------------------------
