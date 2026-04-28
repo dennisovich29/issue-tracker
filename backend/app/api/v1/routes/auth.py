@@ -5,13 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.dependencies import get_current_user
-from app.core.security import REFRESH_TOKEN_TYPE, decode_token
+from app.core.security import decode_refresh_token
 from app.models.user import User
 from app.schemas.auth import (
+    AuthResponse,
     LoginRequest,
     MessageResponse,
     RegisterRequest,
-    TokenResponse,
 )
 from app.schemas.user import UserResponse
 from app.services.auth_service import (
@@ -64,13 +64,13 @@ async def register(
     return await register_user(db, payload)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=AuthResponse)
 async def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
-) -> TokenResponse:
+) -> AuthResponse:
     user = await authenticate_user(db, payload.email, payload.password)
     if user is None:
         raise HTTPException(
@@ -84,16 +84,16 @@ async def login(
         ip_address=request.client.host if request.client else None,
     )
     _set_refresh_cookie(response, refresh_jwt)
-    return TokenResponse(access_token=access_token)
+    return AuthResponse(access_token=access_token)
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post("/refresh", response_model=AuthResponse)
 async def refresh(
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
     refresh_token: str | None = Cookie(None),
-) -> TokenResponse:
+) -> AuthResponse:
     if refresh_token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -101,15 +101,9 @@ async def refresh(
         )
 
     try:
-        token_data = decode_token(refresh_token)
+        token_data = decode_refresh_token(refresh_token)
     except jwt.InvalidTokenError:
         _clear_refresh_cookie(response)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-        )
-
-    if token_data.get("type") != REFRESH_TOKEN_TYPE:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid refresh token.",
@@ -131,7 +125,7 @@ async def refresh(
         ip_address=request.client.host if request.client else None,
     )
     _set_refresh_cookie(response, new_refresh_jwt)
-    return TokenResponse(access_token=access_token)
+    return AuthResponse(access_token=access_token)
 
 
 @router.post("/logout", response_model=MessageResponse)
@@ -143,7 +137,7 @@ async def logout(
 ) -> MessageResponse:
     if refresh_token:
         try:
-            token_data = decode_token(refresh_token)
+            token_data = decode_refresh_token(refresh_token)
             jti = token_data.get("jti")
             if jti:
                 await revoke_refresh_token(db, jti)

@@ -84,7 +84,7 @@ def create_refresh_token(
 
 
 def decode_token(token: str) -> dict[str, Any]:
-    """Decode and verify a JWT.
+    """Decode and verify a JWT (internal helper).
 
     Raises jwt.ExpiredSignatureError  – token expired
     Raises jwt.InvalidTokenError      – any other validation failure
@@ -95,3 +95,25 @@ def decode_token(token: str) -> dict[str, Any]:
         algorithms=[ALGORITHM],
         options={"require": ["sub", "type", "exp", "iat"]},
     )
+
+
+def decode_access_token(token: str) -> dict[str, Any]:
+    """Decode and verify an access JWT.
+
+    Raises jwt.InvalidTokenError if token is invalid or not an access token.
+    """
+    payload = decode_token(token)
+    if payload.get("type") != ACCESS_TOKEN_TYPE:
+        raise jwt.InvalidTokenError("Token is not an access token.")
+    return payload
+
+
+def decode_refresh_token(token: str) -> dict[str, Any]:
+    """Decode and verify a refresh JWT.
+
+    Raises jwt.InvalidTokenError if token is invalid or not a refresh token.
+    """
+    payload = decode_token(token)
+    if payload.get("type") != REFRESH_TOKEN_TYPE:
+        raise jwt.InvalidTokenError("Token is not a refresh token.")
+    return payload
