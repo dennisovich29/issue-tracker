@@ -1,7 +1,7 @@
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
-from app.core.db import Base
+from app.core.database_base import Base
 from app.models.base import TimestampMixin
 
 

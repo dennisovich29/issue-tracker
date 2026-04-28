@@ -1,4 +1,4 @@
-from app.core.db import Base
+from app.core.database_base import Base
 from app.models.comment import Comment
 from app.models.issue import Issue, IssuePriority, IssueStatus
 from app.models.refresh_token import RefreshToken
