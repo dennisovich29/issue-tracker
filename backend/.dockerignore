@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Git
+.git/
+.gitignore
+
+# Environment / secrets
+.env
+.env.*
+
+# Tests and dev tooling (not needed in prod image)
+tests/
+scripts/
+htmlcov/
+.coverage
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
