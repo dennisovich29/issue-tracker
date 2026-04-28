@@ -6,6 +6,7 @@ This is fine because we're testing model logic, not async behavior.
 The same Base/metadata is shared, so all models are registered.
 """
 
+import os
 from collections.abc import Generator
 from typing import Any
 
@@ -54,3 +55,8 @@ def db_session() -> Generator[Session]:
         yield session
     finally:
         session.close()
+
+
+# Set required env vars before any app imports
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests-only")
+os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
