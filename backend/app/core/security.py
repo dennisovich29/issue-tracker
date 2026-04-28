@@ -50,7 +50,7 @@ def _build_claims(
 
 
 def create_access_token(
-    subject: int | str,
+    subject: int | str | uuid.UUID,
     expires_delta: timedelta | None = None,
 ) -> str:
     delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -63,7 +63,7 @@ def create_access_token(
 
 
 def create_refresh_token(
-    subject: int | str,
+    subject: int | str | uuid.UUID,
     jti: str | None = None,
     expires_delta: timedelta | None = None,
 ) -> tuple[str, str]:

@@ -8,7 +8,9 @@ No system-level roles. Access control is entirely issue-level:
 - Any authenticated user can comment on any issue.
 """
 
-from sqlalchemy import Column, Integer, String
+import uuid
+
+from sqlalchemy import Column, String, Uuid
 from sqlalchemy.orm import relationship
 
 from app.core.database_base import Base
@@ -18,7 +20,7 @@ from app.models.base import TimestampMixin
 class User(Base, TimestampMixin):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
     email = Column(String, unique=True, index=True, nullable=False)
     username = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
@@ -39,7 +41,7 @@ class User(Base, TimestampMixin):
         back_populates="assignee",
         foreign_keys="Issue.assignee_id",
     )
-    comments = relationship("Comment", back_populates="author")
+    comments = relationship("Comment", back_populates="user")
     refresh_tokens = relationship(
         "RefreshToken",
         back_populates="user",

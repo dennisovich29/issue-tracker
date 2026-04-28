@@ -1,3 +1,5 @@
+import uuid
+
 import jwt
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -120,7 +122,7 @@ async def refresh(
     access_token, new_refresh_jwt = await refresh_tokens(
         db,
         jti=jti,
-        user_id=int(user_id),
+        user_id=uuid.UUID(user_id),
         device_info=request.headers.get("User-Agent"),
         ip_address=request.client.host if request.client else None,
     )

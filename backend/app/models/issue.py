@@ -7,16 +7,16 @@ Roles (per issue, one user each):
     * Can edit title, description, priority
     * Can assign/change reviewer and assignee
     * Can delete the issue
-    * Can close approved issues (approved → closed)
+    * Can close issues
     * Can delete any comment on this issue
 
 - reviewer (reviewer_id) — reviews the issue:
-    * Can change status: in_review → approved / rejected
+    * Can change status: in_review → closed
     * Cannot edit issue details or reassign roles
 
 - assignee (assignee_id) — works on the issue:
     * Can change status: open → in_progress,
-      in_progress → in_review, rejected → in_progress
+      in_progress → in_review
     * Cannot edit issue details or reassign roles
 
 Comments:
@@ -27,15 +27,13 @@ Comments:
 Status flow:
     open → in_progress          (assignee)
     in_progress → in_review     (assignee)
-    in_review → approved        (reviewer)
-    in_review → rejected        (reviewer)
-    rejected → in_progress      (assignee)
-    approved → closed           (owner)
+    in_review → closed          (reviewer / owner)
 """
 
 import enum
+import uuid
 
-from sqlalchemy import Column, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, Enum, ForeignKey, Index, String, Text, Uuid
 from sqlalchemy.orm import relationship
 
 from app.core.database_base import Base
@@ -46,8 +44,6 @@ class IssueStatus(str, enum.Enum):
     OPEN = "open"
     IN_PROGRESS = "in_progress"
     IN_REVIEW = "in_review"
-    APPROVED = "approved"
-    REJECTED = "rejected"
     CLOSED = "closed"
 
 
@@ -60,21 +56,30 @@ class IssuePriority(str, enum.Enum):
 
 class Issue(Base, TimestampMixin):
     __tablename__ = "issues"
+    __table_args__ = (
+        Index("ix_issues_status", "status"),
+        Index("ix_issues_priority", "priority"),
+        Index("ix_issues_assignee_id", "assignee_id"),
+        Index("ix_issues_reviewer_id", "reviewer_id"),
+        Index("ix_issues_title", "title"),
+    )
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
-    status: Column[Enum] = Column(
+    status: Column[IssueStatus] = Column(
         Enum(IssueStatus), default=IssueStatus.OPEN, nullable=False
     )
-    priority: Column[Enum] = Column(
-        Enum(IssuePriority), default=IssuePriority.MEDIUM, nullable=False
+    priority: Column[IssuePriority] = Column(
+        Enum(IssuePriority),
+        default=IssuePriority.MEDIUM,
+        nullable=False,
     )
 
     # Issue-level RBAC — all FKs point to users table
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    reviewer_id = Column(Integer, ForeignKey("users.id"), nullable=True)
-    assignee_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    owner_id = Column(Uuid, ForeignKey("users.id"), nullable=False)
+    reviewer_id = Column(Uuid, ForeignKey("users.id"), nullable=True)
+    assignee_id = Column(Uuid, ForeignKey("users.id"), nullable=True)
 
     # Relationships — foreign_keys explicit due to multiple FKs to same table
     owner = relationship("User", back_populates="owned_issues", foreign_keys=[owner_id])

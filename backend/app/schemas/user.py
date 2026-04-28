@@ -1,17 +1,18 @@
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class UserSummary(BaseModel):
-    id: int
+    id: uuid.UUID
     username: str
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class UserResponse(BaseModel):
-    id: int
+    id: uuid.UUID
     email: EmailStr
     username: str
     created_at: datetime

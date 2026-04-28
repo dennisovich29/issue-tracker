@@ -2,6 +2,7 @@
 Tests for SQLAlchemy models — validates columns, constraints, and relationships.
 """
 
+import uuid
 from datetime import datetime, timezone
 
 import pytest
@@ -126,7 +127,7 @@ class TestIssueModel:
 
     def test_issue_fk_must_reference_real_user(self, db_session):
         """FK to a nonexistent user should fail (thanks to PRAGMA foreign_keys=ON)."""
-        db_session.add(Issue(title="Ghost owner", owner_id=9999))
+        db_session.add(Issue(title="Ghost owner", owner_id=uuid.uuid4()))
         with pytest.raises(sqlalchemy.exc.IntegrityError):
             db_session.commit()
         db_session.rollback()
@@ -156,20 +157,20 @@ class TestCommentModel:
         user = make_user(db_session)
         issue = make_issue(db_session, user)
 
-        comment = Comment(content="Looks good", issue_id=issue.id, author_id=user.id)
+        comment = Comment(content="Looks good", issue_id=issue.id, user_id=user.id)
         db_session.add(comment)
         db_session.commit()
 
         saved = db_session.query(Comment).first()
         assert saved.content == "Looks good"
-        assert saved.author_id == user.id
+        assert saved.user_id == user.id
         assert saved.issue_id == issue.id
 
     def test_comment_requires_content(self, db_session):
         user = make_user(db_session)
         issue = make_issue(db_session, user)
 
-        db_session.add(Comment(content=None, issue_id=issue.id, author_id=user.id))
+        db_session.add(Comment(content=None, issue_id=issue.id, user_id=user.id))
         with pytest.raises(sqlalchemy.exc.IntegrityError):
             db_session.commit()
         db_session.rollback()
@@ -181,7 +182,7 @@ class TestCommentModel:
         """
         user = make_user(db_session)
         issue = make_issue(db_session, user)
-        db_session.add(Comment(content="bye", issue_id=issue.id, author_id=user.id))
+        db_session.add(Comment(content="bye", issue_id=issue.id, user_id=user.id))
         db_session.commit()
 
         assert db_session.query(Comment).count() == 1
@@ -251,8 +252,8 @@ class TestCRUDOperations:
     def test_issue_comments_relationship(self, db_session):
         user = make_user(db_session)
         issue = make_issue(db_session, user)
-        db_session.add(Comment(content="c1", issue_id=issue.id, author_id=user.id))
-        db_session.add(Comment(content="c2", issue_id=issue.id, author_id=user.id))
+        db_session.add(Comment(content="c1", issue_id=issue.id, user_id=user.id))
+        db_session.add(Comment(content="c2", issue_id=issue.id, user_id=user.id))
         db_session.commit()
 
         db_session.refresh(issue)

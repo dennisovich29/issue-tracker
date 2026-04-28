@@ -47,7 +47,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenResponse'
+                $ref: '#/components/schemas/AuthResponse'
         '422':
           description: Validation Error
           content:
@@ -75,7 +75,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TokenResponse'
+                $ref: '#/components/schemas/AuthResponse'
         '422':
           description: Validation Error
           content:
@@ -143,6 +143,19 @@ paths:
                 title: Response Health Check Health Get
 components:
   schemas:
+    AuthResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        token_type:
+          type: string
+          title: Token Type
+          default: bearer
+      type: object
+      required:
+      - access_token
+      title: AuthResponse
     HTTPValidationError:
       properties:
         detail:
@@ -198,23 +211,11 @@ components:
       - username
       - password
       title: RegisterRequest
-    TokenResponse:
-      properties:
-        access_token:
-          type: string
-          title: Access Token
-        token_type:
-          type: string
-          title: Token Type
-          default: bearer
-      type: object
-      required:
-      - access_token
-      title: TokenResponse
     UserResponse:
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
           title: Id
         email:
           type: string
