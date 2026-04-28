@@ -1,4 +1,5 @@
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship
 
 from app.core.db import Base
 from app.models.base import TimestampMixin
@@ -12,6 +13,8 @@ class RefreshToken(Base, TimestampMixin):
     jti = Column(String, unique=True, index=True, nullable=False)
 
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+
+    user = relationship("User", back_populates="refresh_tokens")
 
     device_info = Column(String, nullable=True)
     ip_address = Column(String, nullable=True)
