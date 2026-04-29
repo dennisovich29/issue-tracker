@@ -67,10 +67,10 @@ class Issue(Base, TimestampMixin):
     id = Column(Uuid, primary_key=True, default=uuid.uuid4)
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
-    status: Column[IssueStatus] = Column(
+    status = Column(  # type: ignore[var-annotated]
         Enum(IssueStatus), default=IssueStatus.OPEN, nullable=False
     )
-    priority: Column[IssuePriority] = Column(
+    priority = Column(  # type: ignore[var-annotated]
         Enum(IssuePriority),
         default=IssuePriority.MEDIUM,
         nullable=False,
