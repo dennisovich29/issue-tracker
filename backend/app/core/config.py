@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     MAX_SESSIONS_PER_USER: int = 5
 
-    model_config = SettingsConfigDict(env_file=str(_ENV_FILE))
+    model_config = SettingsConfigDict(env_file=str(_ENV_FILE), extra="ignore")
 
 
-settings = Settings()  # type: ignore[call-arg]  # populated from env vars
+settings = Settings()
