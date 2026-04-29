@@ -1,5 +1,3 @@
-import uuid
-
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,8 +22,8 @@ async def list_issues(
     _current_user: User = Depends(get_current_user),
     status_filter: IssueStatus | None = Query(None, alias="status"),
     priority: IssuePriority | None = None,
-    assignee_id: uuid.UUID | None = None,
-    reviewer_id: uuid.UUID | None = None,
+    assignee_id: int | None = None,
+    reviewer_id: int | None = None,
     q: str | None = None,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -68,7 +66,7 @@ async def create_issue(
 
 @router.get("/{issue_id}", response_model=IssueResponse)
 async def get_issue(
-    issue_id: uuid.UUID,
+    issue_id: int,
     db: AsyncSession = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ) -> IssueResponse:
@@ -78,7 +76,7 @@ async def get_issue(
 
 @router.patch("/{issue_id}", response_model=IssueResponse)
 async def update_issue(
-    issue_id: uuid.UUID,
+    issue_id: int,
     data: IssueUpdate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -94,7 +92,7 @@ async def update_issue(
 
 @router.delete("/{issue_id}")
 async def delete_issue(
-    issue_id: uuid.UUID,
+    issue_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, str]:

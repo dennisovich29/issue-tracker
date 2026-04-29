@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,21 +10,21 @@ class IssueCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     description: str | None = None
     priority: IssuePriority = IssuePriority.MEDIUM
-    assignee_id: uuid.UUID | None = None
-    reviewer_id: uuid.UUID | None = None
+    assignee_id: int | None = None
+    reviewer_id: int | None = None
 
 
 class IssueUpdate(BaseModel):
     title: str | None = Field(None, min_length=1, max_length=255)
     description: str | None = None
     priority: IssuePriority | None = None
-    assignee_id: uuid.UUID | None = None
-    reviewer_id: uuid.UUID | None = None
+    assignee_id: int | None = None
+    reviewer_id: int | None = None
     status: IssueStatus | None = None
 
 
 class IssueResponse(BaseModel):
-    id: uuid.UUID
+    id: int
     title: str
     description: str | None
     status: IssueStatus

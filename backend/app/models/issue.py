@@ -31,9 +31,8 @@ Status flow:
 """
 
 import enum
-import uuid
 
-from sqlalchemy import Column, Enum, ForeignKey, Index, String, Text, Uuid
+from sqlalchemy import Column, Enum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from app.core.database_base import Base
@@ -64,7 +63,7 @@ class Issue(Base, TimestampMixin):
         Index("ix_issues_title", "title"),
     )
 
-    id = Column(Uuid, primary_key=True, default=uuid.uuid4)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     title = Column(String, nullable=False)
     description = Column(Text, nullable=True)
     status = Column(  # type: ignore[var-annotated]
@@ -77,9 +76,9 @@ class Issue(Base, TimestampMixin):
     )
 
     # Issue-level RBAC — all FKs point to users table
-    owner_id = Column(Uuid, ForeignKey("users.id"), nullable=False)
-    reviewer_id = Column(Uuid, ForeignKey("users.id"), nullable=True)
-    assignee_id = Column(Uuid, ForeignKey("users.id"), nullable=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    reviewer_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    assignee_id = Column(Integer, ForeignKey("users.id"), nullable=True)
 
     # Relationships — foreign_keys explicit due to multiple FKs to same table
     owner = relationship("User", back_populates="owned_issues", foreign_keys=[owner_id])

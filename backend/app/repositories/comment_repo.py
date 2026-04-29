@@ -1,5 +1,3 @@
-import uuid
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -11,8 +9,8 @@ async def create(
     db: AsyncSession,
     *,
     content: str,
-    issue_id: uuid.UUID,
-    user_id: uuid.UUID,
+    issue_id: int,
+    user_id: int,
 ) -> Comment:
     comment = Comment(
         content=content,
@@ -27,7 +25,7 @@ async def create(
 
 async def list_by_issue(
     db: AsyncSession,
-    issue_id: uuid.UUID,
+    issue_id: int,
 ) -> list[Comment]:
     result = await db.execute(
         select(Comment)
@@ -40,7 +38,7 @@ async def list_by_issue(
 
 async def get_by_id(
     db: AsyncSession,
-    comment_id: uuid.UUID,
+    comment_id: int,
 ) -> Comment | None:
     result = await db.execute(
         select(Comment)

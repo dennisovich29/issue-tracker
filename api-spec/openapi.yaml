@@ -157,8 +157,7 @@ paths:
         required: false
         schema:
           anyOf:
-          - type: string
-            format: uuid
+          - type: integer
           - type: 'null'
           title: Assignee Id
       - name: reviewer_id
@@ -166,8 +165,7 @@ paths:
         required: false
         schema:
           anyOf:
-          - type: string
-            format: uuid
+          - type: integer
           - type: 'null'
           title: Reviewer Id
       - name: q
@@ -247,8 +245,7 @@ paths:
         in: path
         required: true
         schema:
-          type: string
-          format: uuid
+          type: integer
           title: Issue Id
       responses:
         '200':
@@ -275,8 +272,7 @@ paths:
         in: path
         required: true
         schema:
-          type: string
-          format: uuid
+          type: integer
           title: Issue Id
       requestBody:
         required: true
@@ -309,8 +305,7 @@ paths:
         in: path
         required: true
         schema:
-          type: string
-          format: uuid
+          type: integer
           title: Issue Id
       responses:
         '200':
@@ -322,6 +317,86 @@ paths:
                 additionalProperties:
                   type: string
                 title: Response Delete Issue Api V1 Issues  Issue Id  Delete
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/issues/{issue_id}/comments:
+    get:
+      summary: List Comments
+      operationId: list_comments_api_v1_issues__issue_id__comments_get
+      parameters:
+      - name: issue_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Issue Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentResponse'
+                title: Response List Comments Api V1 Issues  Issue Id  Comments Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      summary: Create Comment
+      operationId: create_comment_api_v1_issues__issue_id__comments_post
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: issue_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Issue Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/comments/{comment_id}:
+    delete:
+      summary: Delete Comment
+      operationId: delete_comment_api_v1_comments__comment_id__delete
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: comment_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Comment Id
+      responses:
+        '204':
+          description: Successful Response
         '422':
           description: Validation Error
           content:
@@ -357,6 +432,41 @@ components:
       required:
       - access_token
       title: AuthResponse
+    CommentCreate:
+      properties:
+        content:
+          type: string
+          minLength: 1
+          title: Content
+      type: object
+      required:
+      - content
+      title: CommentCreate
+    CommentResponse:
+      properties:
+        id:
+          type: integer
+          title: Id
+        issue_id:
+          type: integer
+          title: Issue Id
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        content:
+          type: string
+          title: Content
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - issue_id
+      - user
+      - content
+      - created_at
+      title: CommentResponse
     HTTPValidationError:
       properties:
         detail:
@@ -383,14 +493,12 @@ components:
           default: medium
         assignee_id:
           anyOf:
-          - type: string
-            format: uuid
+          - type: integer
           - type: 'null'
           title: Assignee Id
         reviewer_id:
           anyOf:
-          - type: string
-            format: uuid
+          - type: integer
           - type: 'null'
           title: Reviewer Id
       type: object
@@ -431,8 +539,7 @@ components:
     IssueResponse:
       properties:
         id:
-          type: string
-          format: uuid
+          type: integer
           title: Id
         title:
           type: string
@@ -504,14 +611,12 @@ components:
           - type: 'null'
         assignee_id:
           anyOf:
-          - type: string
-            format: uuid
+          - type: integer
           - type: 'null'
           title: Assignee Id
         reviewer_id:
           anyOf:
-          - type: string
-            format: uuid
+          - type: integer
           - type: 'null'
           title: Reviewer Id
         status:
@@ -569,8 +674,7 @@ components:
     UserResponse:
       properties:
         id:
-          type: string
-          format: uuid
+          type: integer
           title: Id
         email:
           type: string
@@ -593,8 +697,7 @@ components:
     UserSummary:
       properties:
         id:
-          type: string
-          format: uuid
+          type: integer
           title: Id
         username:
           type: string

@@ -1,4 +1,3 @@
-import uuid
 from typing import Any
 
 from sqlalchemy import func, select
@@ -18,7 +17,7 @@ async def create(db: AsyncSession, issue_data: dict[str, Any]) -> Issue:
 
 async def get_by_id(
     db: AsyncSession,
-    issue_id: uuid.UUID,
+    issue_id: int,
 ) -> Issue | None:
     result = await db.execute(
         select(Issue)
@@ -37,8 +36,8 @@ async def list_issues(
     *,
     status: IssueStatus | None = None,
     priority: IssuePriority | None = None,
-    assignee_id: uuid.UUID | None = None,
-    reviewer_id: uuid.UUID | None = None,
+    assignee_id: int | None = None,
+    reviewer_id: int | None = None,
     q: str | None = None,
     limit: int = 20,
     offset: int = 0,

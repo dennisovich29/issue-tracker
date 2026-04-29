@@ -1,6 +1,88 @@
-# issue-tracker-backend
+# Issue Tracker
 
+A full-stack issue tracking application with FastAPI backend, Next.js frontend, and PostgreSQL database.
 
+---
+
+## Quick Start (Docker Compose)
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
+- Git
+
+### 1. Clone & configure
+
+```bash
+git clone https://git.epam.com/shreyam_sinha/issue-tracker-backend.git
+cd issue-tracker-backend
+
+# Create your .env from the template
+cp .env.example backend/.env
+```
+
+Edit `backend/.env` and set a `SECRET_KEY`:
+
+```bash
+# Generate a key
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+Paste the output as `SECRET_KEY=<your-generated-key>` in `backend/.env`.
+
+### 2. Start everything
+
+```bash
+docker compose up -d
+```
+
+This starts:
+- **Postgres 16** on port `5434`
+- **Backend API** on port `8000`
+
+### 3. Run database migrations
+
+```bash
+docker compose exec backend alembic upgrade head
+```
+
+### 4. Verify
+
+```bash
+# Both containers should show "healthy"
+docker ps
+
+# Test the API
+curl http://localhost:8000/health
+# → {"status":"ok"}
+```
+
+Open **Swagger docs** at [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+## Daily Workflow
+
+| Command | What it does |
+|---------|-------------|
+| `docker compose up -d` | Start all services |
+| `docker compose down` | Stop all services |
+| `docker compose down -v` | Stop + **wipe DB data** |
+| `docker compose up -d --build` | Rebuild after code changes |
+| `docker compose logs -f backend` | Tail backend logs |
+| `docker compose exec backend alembic upgrade head` | Run new migrations |
+
+---
+
+## Ports
+
+| Service | URL |
+|---------|-----|
+| Backend API | http://localhost:8000 |
+| Swagger Docs | http://localhost:8000/docs |
+| Postgres | localhost:5434 (for direct DB access) |
+
+---
 
 ## Getting started
 

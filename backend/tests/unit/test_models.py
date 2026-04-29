@@ -2,7 +2,6 @@
 Tests for SQLAlchemy models — validates columns, constraints, and relationships.
 """
 
-import uuid
 from datetime import datetime, timezone
 
 import pytest
@@ -127,7 +126,7 @@ class TestIssueModel:
 
     def test_issue_fk_must_reference_real_user(self, db_session):
         """FK to a nonexistent user should fail (thanks to PRAGMA foreign_keys=ON)."""
-        db_session.add(Issue(title="Ghost owner", owner_id=uuid.uuid4()))
+        db_session.add(Issue(title="Ghost owner", owner_id=99999))
         with pytest.raises(sqlalchemy.exc.IntegrityError):
             db_session.commit()
         db_session.rollback()

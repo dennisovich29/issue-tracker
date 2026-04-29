@@ -1,5 +1,3 @@
-import uuid
-
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +11,7 @@ from app.schemas.comment import CommentCreate
 async def add_comment(
     db: AsyncSession,
     user: User,
-    issue_id: uuid.UUID,
+    issue_id: int,
     data: CommentCreate,
 ) -> Comment:
     issue = await issue_repo.get_by_id(db, issue_id)
@@ -37,7 +35,7 @@ async def add_comment(
 
 async def list_comments(
     db: AsyncSession,
-    issue_id: uuid.UUID,
+    issue_id: int,
 ) -> list[Comment]:
     return await comment_repo.list_by_issue(db, issue_id)
 
@@ -45,7 +43,7 @@ async def list_comments(
 async def delete_comment(
     db: AsyncSession,
     user: User,
-    comment_id: uuid.UUID,
+    comment_id: int,
 ) -> None:
     comment = await comment_repo.get_by_id(db, comment_id)
     if comment is None:

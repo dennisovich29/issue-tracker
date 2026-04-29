@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select, update
@@ -11,7 +10,7 @@ async def create(
     db: AsyncSession,
     *,
     jti: str,
-    user_id: uuid.UUID,
+    user_id: int,
     expires_delta: timedelta,
     device_info: str | None = None,
     ip_address: str | None = None,
@@ -30,7 +29,7 @@ async def create(
 async def get_by_jti_and_user(
     db: AsyncSession,
     jti: str,
-    user_id: uuid.UUID,
+    user_id: int,
 ) -> RefreshToken | None:
     result = await db.execute(
         select(RefreshToken).where(
@@ -41,7 +40,7 @@ async def get_by_jti_and_user(
     return result.scalar_one_or_none()
 
 
-async def get_active_token_ids(db: AsyncSession, user_id: uuid.UUID) -> list[uuid.UUID]:
+async def get_active_token_ids(db: AsyncSession, user_id: int) -> list[int]:
     result = await db.execute(
         select(RefreshToken.id)
         .where(
@@ -53,7 +52,7 @@ async def get_active_token_ids(db: AsyncSession, user_id: uuid.UUID) -> list[uui
     return list(result.scalars().all())
 
 
-async def revoke_by_ids(db: AsyncSession, token_ids: list[uuid.UUID]) -> None:
+async def revoke_by_ids(db: AsyncSession, token_ids: list[int]) -> None:
     if not token_ids:
         return
     await db.execute(

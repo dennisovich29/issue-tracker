@@ -8,7 +8,7 @@ _ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = (
-        "postgresql+psycopg://postgres:postgres@localhost:5432/issue_tracker"
+        "postgresql+asyncpg://postgres:password@localhost:5434/issue_tracker"
     )
     REDIS_URL: str = "redis://localhost:6379/0"
     SECRET_KEY: str

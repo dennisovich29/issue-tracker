@@ -1,4 +1,3 @@
-import uuid
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -12,7 +11,7 @@ from app.schemas.issue import IssueCreate, IssueUpdate
 async def create_issue(
     db: AsyncSession,
     data: IssueCreate,
-    current_user_id: uuid.UUID,
+    current_user_id: int,
 ) -> Issue:
     issue_data = data.model_dump(exclude_unset=True)
     issue_data["owner_id"] = current_user_id
@@ -22,7 +21,7 @@ async def create_issue(
 
 async def get_issue(
     db: AsyncSession,
-    issue_id: uuid.UUID,
+    issue_id: int,
 ) -> Issue:
     issue = await issue_repo.get_by_id(db, issue_id)
     if not issue:
@@ -38,8 +37,8 @@ async def list_issues(
     *,
     status_filter: IssueStatus | None = None,
     priority: IssuePriority | None = None,
-    assignee_id: uuid.UUID | None = None,
-    reviewer_id: uuid.UUID | None = None,
+    assignee_id: int | None = None,
+    reviewer_id: int | None = None,
     q: str | None = None,
     limit: int = 20,
     offset: int = 0,
@@ -58,9 +57,9 @@ async def list_issues(
 
 async def update_issue(
     db: AsyncSession,
-    issue_id: uuid.UUID,
+    issue_id: int,
     data: IssueUpdate,
-    current_user_id: uuid.UUID,
+    current_user_id: int,
 ) -> Issue:
     issue = await get_issue(db, issue_id)
     update_data = data.model_dump(exclude_unset=True)
@@ -109,8 +108,8 @@ async def update_issue(
 
 async def delete_issue(
     db: AsyncSession,
-    issue_id: uuid.UUID,
-    current_user_id: uuid.UUID,
+    issue_id: int,
+    current_user_id: int,
 ) -> None:
     issue = await get_issue(db, issue_id)
 
@@ -135,7 +134,7 @@ async def delete_issue(
 def _validate_assignment(
     issue: Issue,
     update_data: dict[str, Any],
-    current_user_id: uuid.UUID,
+    current_user_id: int,
 ) -> None:
     if "assignee_id" in update_data:
         new_assignee = update_data["assignee_id"]
@@ -180,7 +179,7 @@ _TRANSITIONS: dict[tuple[IssueStatus, IssueStatus], str] = {
 def _validate_transition(
     issue: Issue,
     new_status: IssueStatus,
-    current_user_id: uuid.UUID,
+    current_user_id: int,
 ) -> None:
     if new_status == issue.status:
         return  # no-op

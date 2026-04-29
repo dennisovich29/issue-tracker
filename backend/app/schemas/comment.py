@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,8 +10,8 @@ class CommentCreate(BaseModel):
 
 
 class CommentResponse(BaseModel):
-    id: uuid.UUID
-    issue_id: uuid.UUID
+    id: int
+    issue_id: int
     user: UserSummary
     content: str
     created_at: datetime

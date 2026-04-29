@@ -1,5 +1,3 @@
-import uuid
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +12,7 @@ router = APIRouter()
 
 @router.get("/issues/{issue_id}/comments", response_model=list[CommentResponse])
 async def list_comments(
-    issue_id: uuid.UUID,
+    issue_id: int,
     db: AsyncSession = Depends(get_db),
 ) -> list[CommentResponse]:
     return await comment_service.list_comments(db, issue_id)  # type: ignore[return-value]
@@ -26,7 +24,7 @@ async def list_comments(
     status_code=201,
 )
 async def create_comment(
-    issue_id: uuid.UUID,
+    issue_id: int,
     data: CommentCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -36,7 +34,7 @@ async def create_comment(
 
 @router.delete("/comments/{comment_id}", status_code=204)
 async def delete_comment(
-    comment_id: uuid.UUID,
+    comment_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> None:

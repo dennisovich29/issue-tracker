@@ -48,7 +48,4 @@ USER appuser
 
 EXPOSE 8000
 
-# Healthcheck lives in docker-compose.yml (environment-specific).
-# Production (ECS/ALB) will define its own health check config.
-
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

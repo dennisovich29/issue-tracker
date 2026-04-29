@@ -1,4 +1,3 @@
-import uuid
 from datetime import timedelta
 
 from fastapi import HTTPException, status
@@ -86,7 +85,7 @@ async def create_token_pair(
 async def refresh_tokens(
     db: AsyncSession,
     jti: str,
-    user_id: uuid.UUID,
+    user_id: int,
     device_info: str | None = None,
     ip_address: str | None = None,
 ) -> tuple[str, str]:
