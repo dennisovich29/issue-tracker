@@ -1,9 +1,3 @@
-stages:
-  - validate
-  - security
-  - test
-  - deploy
-
 variables:
   PNPM_VERSION: "10"
   NODE_VERSION: "20"
