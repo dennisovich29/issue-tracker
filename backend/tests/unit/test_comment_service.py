@@ -7,8 +7,8 @@ Uses mocks for the repository layer to test business logic in isolation.
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
 
+from app.core.exceptions import AppError
 from app.models.comment import Comment
 from app.models.issue import Issue, IssueStatus
 from app.models.user import User
@@ -60,7 +60,7 @@ class TestAddComment:
         db = AsyncMock()
         data = CommentCreate(content="Hello")
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await comment_service.add_comment(db, user, issue_id=999, data=data)
         assert exc_info.value.status_code == 404
 
@@ -97,10 +97,10 @@ class TestAddComment:
         db = AsyncMock()
         data = CommentCreate(content="Hello")
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await comment_service.add_comment(db, user, issue_id=10, data=data)
         assert exc_info.value.status_code == 403
-        assert "closed" in exc_info.value.detail.lower()
+        assert "closed" in exc_info.value.message.lower()
 
 
 # ── Delete Comment ───────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ class TestDeleteComment:
 
         db = AsyncMock()
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await comment_service.delete_comment(db, user, comment_id=999)
         assert exc_info.value.status_code == 404
 
@@ -144,10 +144,10 @@ class TestDeleteComment:
 
         db = AsyncMock()
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await comment_service.delete_comment(db, user, comment_id=50)
         assert exc_info.value.status_code == 403
-        assert "own" in exc_info.value.detail.lower()
+        assert "own" in exc_info.value.message.lower()
 
 
 # ── List Comments ────────────────────────────────────────────────────────

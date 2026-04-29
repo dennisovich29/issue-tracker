@@ -1,10 +1,11 @@
 import jwt
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.dependencies import get_current_user
+from app.core.exceptions import UnauthorizedError
 from app.core.security import decode_refresh_token
 from app.models.user import User
 from app.schemas.auth import (
@@ -73,10 +74,7 @@ async def login(
 ) -> AuthResponse:
     user = await authenticate_user(db, payload.email, payload.password)
     if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-        )
+        raise UnauthorizedError("Invalid email or password.")
     access_token, refresh_jwt = await create_token_pair(
         db,
         user,
@@ -95,27 +93,18 @@ async def refresh(
     refresh_token: str | None = Cookie(None),
 ) -> AuthResponse:
     if refresh_token is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Refresh token cookie missing.",
-        )
+        raise UnauthorizedError("Refresh token cookie missing.")
 
     try:
         token_data = decode_refresh_token(refresh_token)
     except jwt.InvalidTokenError:
         _clear_refresh_cookie(response)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-        )
+        raise UnauthorizedError("Invalid refresh token.")
 
     jti = token_data.get("jti")
     user_id = token_data.get("sub")
     if not jti or not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-        )
+        raise UnauthorizedError("Invalid refresh token.")
 
     access_token, new_refresh_jwt = await refresh_tokens(
         db,

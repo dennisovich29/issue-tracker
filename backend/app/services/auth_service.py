@@ -1,9 +1,9 @@
 from datetime import timedelta
 
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.exceptions import ConflictError, UnauthorizedError
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -19,10 +19,7 @@ async def register_user(db: AsyncSession, payload: RegisterRequest) -> User:
     existing_email = await user_repo.get_by_email(db, payload.email)
     existing_username = await user_repo.get_by_username(db, payload.username)
     if existing_email or existing_username:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with these credentials already exists.",
-        )
+        raise ConflictError("An account with these credentials already exists.")
 
     return await user_repo.create(
         db,
@@ -92,18 +89,12 @@ async def refresh_tokens(
     db_token = await refresh_token_repo.get_by_jti_and_user(db, jti, user_id)
 
     if db_token is None or db_token.is_revoked:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-        )
+        raise UnauthorizedError("Invalid refresh token.")
 
     from datetime import datetime, timezone
 
     if db_token.expires_at < datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token.",
-        )
+        raise UnauthorizedError("Invalid refresh token.")
 
     # Rotate: revoke old, issue new pair atomically
     db_token.is_revoked = True  # type: ignore[assignment]

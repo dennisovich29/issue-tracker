@@ -7,8 +7,8 @@ Uses mocks for the repository layer to test business logic in isolation.
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
 
+from app.core.exceptions import AppError
 from app.models.issue import Issue, IssuePriority, IssueStatus
 from app.schemas.issue import IssueUpdate
 from app.services import issue_service
@@ -156,7 +156,7 @@ class TestInvalidTransitions:
 
         data = IssueUpdate(status=IssueStatus.IN_PROGRESS)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 999, data, current_user_id=1)
         assert exc_info.value.status_code == 404
 
@@ -169,7 +169,7 @@ class TestInvalidTransitions:
 
         data = IssueUpdate(status=IssueStatus.IN_REVIEW)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=2)
         assert exc_info.value.status_code == 403
 
@@ -182,7 +182,7 @@ class TestInvalidTransitions:
 
         data = IssueUpdate(status=IssueStatus.CLOSED)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=1)
         assert exc_info.value.status_code == 403
 
@@ -195,7 +195,7 @@ class TestInvalidTransitions:
 
         data = IssueUpdate(status=IssueStatus.IN_PROGRESS)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=99)
         assert exc_info.value.status_code == 403
 
@@ -208,7 +208,7 @@ class TestInvalidTransitions:
 
         data = IssueUpdate(status=IssueStatus.CLOSED)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=99)
         assert exc_info.value.status_code == 403
 
@@ -223,7 +223,7 @@ class TestInvalidTransitions:
 
         data = IssueUpdate(status=IssueStatus.IN_REVIEW)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=2)
         assert exc_info.value.status_code == 400
 
@@ -243,10 +243,10 @@ class TestFieldEditPermissions:
 
         data = IssueUpdate(title="Hacked title")
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=99)
         assert exc_info.value.status_code == 403
-        assert "owner" in exc_info.value.detail.lower()
+        assert "owner" in exc_info.value.message.lower()
 
     @pytest.mark.asyncio
     @patch("app.services.issue_service.issue_repo")
@@ -270,7 +270,7 @@ class TestFieldEditPermissions:
 
         data = IssueUpdate(priority=IssuePriority.HIGH)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=99)
         assert exc_info.value.status_code == 403
 
@@ -296,10 +296,10 @@ class TestFieldEditPermissions:
 
         data = IssueUpdate(reviewer_id=5)
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=99)
         assert exc_info.value.status_code == 403
-        assert "reviewer" in exc_info.value.detail.lower()
+        assert "reviewer" in exc_info.value.message.lower()
 
     @pytest.mark.asyncio
     @patch("app.services.issue_service.issue_repo")
@@ -310,10 +310,10 @@ class TestFieldEditPermissions:
 
         data = IssueUpdate(title="Try edit closed")
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.update_issue(db, 100, data, current_user_id=1)
         assert exc_info.value.status_code == 403
-        assert "closed" in exc_info.value.detail.lower()
+        assert "closed" in exc_info.value.message.lower()
 
 
 # ── Delete Guards ────────────────────────────────────────────────────────
@@ -328,7 +328,7 @@ class TestDeleteGuards:
         mock_repo.get_by_id = AsyncMock(return_value=None)
         db = AsyncMock()
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.delete_issue(db, 999, current_user_id=1)
         assert exc_info.value.status_code == 404
 
@@ -339,7 +339,7 @@ class TestDeleteGuards:
         mock_repo.get_by_id = AsyncMock(return_value=issue)
         db = AsyncMock()
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.delete_issue(db, 100, current_user_id=1)
         assert exc_info.value.status_code == 403
 
@@ -350,10 +350,10 @@ class TestDeleteGuards:
         mock_repo.get_by_id = AsyncMock(return_value=issue)
         db = AsyncMock()
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.delete_issue(db, 100, current_user_id=99)
         assert exc_info.value.status_code == 403
-        assert "owner" in exc_info.value.detail.lower()
+        assert "owner" in exc_info.value.message.lower()
 
     @pytest.mark.asyncio
     @patch("app.services.issue_service.issue_repo")
@@ -362,10 +362,10 @@ class TestDeleteGuards:
         mock_repo.get_by_id = AsyncMock(return_value=issue)
         db = AsyncMock()
 
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AppError) as exc_info:
             await issue_service.delete_issue(db, 100, current_user_id=1)
         assert exc_info.value.status_code == 403
-        assert "closed" in exc_info.value.detail.lower()
+        assert "closed" in exc_info.value.message.lower()
 
     @pytest.mark.asyncio
     @patch("app.services.issue_service.issue_repo")

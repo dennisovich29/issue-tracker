@@ -1,8 +1,8 @@
 from typing import Any
 
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.models.issue import Issue, IssuePriority, IssueStatus
 from app.repositories import issue_repo
 from app.schemas.issue import IssueCreate, IssueUpdate
@@ -25,10 +25,7 @@ async def get_issue(
 ) -> Issue:
     issue = await issue_repo.get_by_id(db, issue_id)
     if not issue:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Issue not found.",
-        )
+        raise NotFoundError("Issue not found.")
     return issue
 
 
@@ -70,15 +67,9 @@ async def update_issue(
     # Closed issues cannot be edited (only reopened via status change)
     if issue.status == IssueStatus.CLOSED:
         if new_status is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Closed issues cannot be edited.",
-            )
+            raise ForbiddenError("Closed issues cannot be edited.")
         if new_status != IssueStatus.IN_PROGRESS:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Closed issues can only be reopened.",
-            )
+            raise ForbiddenError("Closed issues can only be reopened.")
         _validate_transition(issue, new_status, current_user_id)
         update_data["status"] = new_status
         return await issue_repo.update(db, issue, update_data)
@@ -90,10 +81,7 @@ async def update_issue(
         if k in ("title", "description", "priority")
     }
     if field_edits and current_user_id != issue.owner_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the owner can edit issue details.",
-        )
+        raise ForbiddenError("Only the owner can edit issue details.")
 
     # Assignment rules
     _validate_assignment(issue, update_data, current_user_id)
@@ -114,16 +102,10 @@ async def delete_issue(
     issue = await get_issue(db, issue_id)
 
     if current_user_id != issue.owner_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the owner can delete an issue.",
-        )
+        raise ForbiddenError("Only the owner can delete an issue.")
 
     if issue.status != IssueStatus.CLOSED:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only closed issues can be deleted.",
-        )
+        raise ForbiddenError("Only closed issues can be deleted.")
 
     await issue_repo.delete(db, issue)
 
@@ -142,10 +124,7 @@ def _validate_assignment(
         is_self_assign = new_assignee == current_user_id
         is_self_remove = new_assignee is None and current_user_id == issue.assignee_id
         if not (is_owner or is_self_assign or is_self_remove):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not allowed to change assignee.",
-            )
+            raise ForbiddenError("Not allowed to change assignee.")
 
     if "reviewer_id" in update_data:
         new_reviewer = update_data["reviewer_id"]
@@ -153,10 +132,7 @@ def _validate_assignment(
         is_self_assign = new_reviewer == current_user_id
         is_self_remove = new_reviewer is None and current_user_id == issue.reviewer_id
         if not (is_owner or is_self_assign or is_self_remove):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not allowed to change reviewer.",
-            )
+            raise ForbiddenError("Not allowed to change reviewer.")
 
 
 # ── Status transition validation ─────────────────────────────────────────
@@ -189,37 +165,23 @@ def _validate_transition(
     allowed_role = _TRANSITIONS.get(key)
 
     if allowed_role is None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                f"Invalid status transition: "
-                f"{current_status.value} → {new_status.value}"
-            ),
+        raise ForbiddenError(
+            f"Invalid status transition: {current_status.value} → {new_status.value}"
         )
 
     if allowed_role == "assignee":
         if current_user_id != issue.assignee_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only the assignee can perform this transition.",
-            )
+            raise ForbiddenError("Only the assignee can perform this transition.")
         # in_progress → in_review requires a reviewer
         if new_status == IssueStatus.IN_REVIEW and issue.reviewer_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A reviewer must be assigned before moving to in_review.",
+            raise BadRequestError(
+                "A reviewer must be assigned before moving to in_review."
             )
 
     elif allowed_role == "reviewer":
         if current_user_id != issue.reviewer_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only the reviewer can perform this transition.",
-            )
+            raise ForbiddenError("Only the reviewer can perform this transition.")
 
     elif allowed_role == "owner_or_reviewer":
         if current_user_id != issue.owner_id and current_user_id != issue.reviewer_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only the owner or reviewer can reopen this issue.",
-            )
+            raise ForbiddenError("Only the owner or reviewer can reopen this issue.")

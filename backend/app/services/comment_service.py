@@ -1,6 +1,6 @@
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ForbiddenError, NotFoundError
 from app.models.comment import Comment
 from app.models.issue import IssueStatus
 from app.models.user import User
@@ -16,15 +16,9 @@ async def add_comment(
 ) -> Comment:
     issue = await issue_repo.get_by_id(db, issue_id)
     if issue is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Issue not found.",
-        )
+        raise NotFoundError("Issue not found.")
     if issue.status == IssueStatus.CLOSED:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot add comments to a closed issue.",
-        )
+        raise ForbiddenError("Cannot add comments to a closed issue.")
     return await comment_repo.create(
         db,
         content=data.content,
@@ -47,13 +41,7 @@ async def delete_comment(
 ) -> None:
     comment = await comment_repo.get_by_id(db, comment_id)
     if comment is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Comment not found.",
-        )
+        raise NotFoundError("Comment not found.")
     if comment.user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You can only delete your own comments.",
-        )
+        raise ForbiddenError("You can only delete your own comments.")
     await comment_repo.delete(db, comment)
