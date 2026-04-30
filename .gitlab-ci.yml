@@ -14,5 +14,5 @@ stages:
 include:
   - local: .gitlab/ci/backend.yml
   - local: .gitlab/ci/frontend.yml
-  # - local: .gitlab/ci/deploy.yml
+  - local: .gitlab/ci/deploy.yml
  

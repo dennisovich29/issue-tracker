@@ -1,0 +1,48 @@
+variables:
+  NODE_VERSION: "20"
+
+# ── DEPLOY ───────────────────────────────────────────────────────────────────
+
+.deploy-base:
+  stage: deploy
+  image: node:${NODE_VERSION}-alpine
+  before_script:
+    - corepack enable
+    - npm install --global vercel@latest
+  variables:
+    VERCEL_ORG_ID: $VERCEL_ORG_ID
+    VERCEL_PROJECT_ID: $VERCEL_PROJECT_ID
+  rules:
+    - changes:
+        - frontend/**/*
+    - when: never
+
+# deploy-preview:
+#   extends: .deploy-base
+#   script:
+#     - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd frontend
+#     - vercel build --cwd frontend --token=$VERCEL_TOKEN
+#     - vercel deploy --prebuilt --cwd frontend --token=$VERCEL_TOKEN
+#   environment:
+#     name: preview/$CI_COMMIT_REF_SLUG
+#     url: https://issue-tracker-git-dev-$VERCEL_ORG_ID.vercel.app
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == "dev"
+#       changes:
+#         - frontend/**/*
+#     - when: never
+
+deploy-production:
+  extends: .deploy-base
+  script:
+    - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd frontend
+    - vercel build --prod --cwd frontend --token=$VERCEL_TOKEN
+    - vercel deploy --prebuilt --prod --cwd frontend --token=$VERCEL_TOKEN
+  environment:
+    name: production
+    url: https://issue-tracker-lime-psi.vercel.app
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - frontend/**/*
+    - when: never

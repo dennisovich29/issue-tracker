@@ -16,7 +16,6 @@ variables:
   rules:
     - changes:
         - backend/**/*
-        - .gitlab-ci.yml
         - .gitlab/ci/backend.yml
     - when: never
   retry:
