@@ -34,6 +34,7 @@ variables:
 
 deploy-production:
   extends: .deploy-base
+  stage: deploy
   script:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd frontend
     - vercel build --prod --cwd frontend --token=$VERCEL_TOKEN
@@ -43,6 +44,4 @@ deploy-production:
     url: https://issue-tracker-lime-psi.vercel.app
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-      changes:
-        - frontend/**/*
     - when: never
