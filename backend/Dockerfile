@@ -42,10 +42,14 @@ COPY --from=builder /app/app ./app/
 COPY --from=builder /app/alembic ./alembic/
 COPY --from=builder /app/alembic.ini ./
 
+# Copy entrypoint script that runs migrations then starts the server.
+COPY entrypoint.sh ./
+RUN chmod +x entrypoint.sh
+
 # Never run as root — limits blast radius if the container is compromised.
 RUN useradd --create-home appuser
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["./entrypoint.sh"]

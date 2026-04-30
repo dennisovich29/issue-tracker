@@ -16,9 +16,9 @@ export function proxy(request) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Authenticated user trying to access login/register → /
-  if (isPublic && accessToken) {
-    return NextResponse.redirect(new URL("/", request.url));
+  // Authenticated user on login/register or "/" → dashboard
+  if (accessToken && (isPublic || pathname === "/")) {
+    return NextResponse.redirect(new URL("/issues", request.url));
   }
 
   return NextResponse.next();
