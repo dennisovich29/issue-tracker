@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { logoutAction } from "@/app/actions/auth";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 function getInitials(username) {
   if (!username) return "?";
@@ -16,7 +17,7 @@ export default async function NavBar() {
   const session = await getSession();
 
   return (
-    <header className="border-b border-[#dfe1e6] bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <header className="border-b border-[#dfe1e6] bg-white dark:border-[#30363d] dark:bg-[#161b22]">
       <div className="mx-auto flex h-14 items-center gap-6 px-6">
         {/* Logo */}
         <Link
@@ -36,7 +37,7 @@ export default async function NavBar() {
           <nav className="flex gap-1">
             <Link
               href="/issues"
-              className="rounded-[3px] px-3 py-1.5 text-sm font-medium text-[#172b4d] hover:bg-[#ebecf0] dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="rounded-[3px] px-3 py-1.5 text-sm font-medium text-[#172b4d] hover:bg-[#ebecf0] dark:text-[#e6edf3] dark:hover:bg-[#21262d]"
             >
               Issues
             </Link>
@@ -46,21 +47,22 @@ export default async function NavBar() {
         <div className="flex-1" />
 
         {/* Right side */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
           {session ? (
             <>
               <div className="flex items-center gap-2">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-[#5243aa] text-xs font-semibold text-white">
                   {getInitials(session.username)}
                 </span>
-                <span className="text-sm text-[#6b778c] dark:text-zinc-400">
+                <span className="text-sm text-[#6b778c] dark:text-[#8b949e]">
                   {session.username}
                 </span>
               </div>
               <form action={logoutAction}>
                 <button
                   type="submit"
-                  className="text-sm font-medium text-[#6b778c] hover:text-[#172b4d] dark:text-zinc-400 dark:hover:text-zinc-50"
+                  className="text-sm font-medium text-[#6b778c] hover:text-[#172b4d] dark:text-[#8b949e] dark:hover:text-[#e6edf3]"
                 >
                   Sign out
                 </button>
@@ -69,7 +71,7 @@ export default async function NavBar() {
           ) : (
             <Link
               href="/login"
-              className="text-sm font-medium text-[#0052cc] hover:underline"
+              className="text-sm font-medium text-[#0052cc] hover:underline dark:text-[#4c9aff]"
             >
               Sign in
             </Link>

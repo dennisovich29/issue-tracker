@@ -24,10 +24,12 @@ export default function RegisterPage() {
       sideDescription={cfg.sideDescription}
     >
       <div className="w-full">
-        <h2 className="text-[22px] font-semibold tracking-tight text-[#172b4d]">
+        <h2 className="text-[22px] font-semibold tracking-tight text-[#172b4d] dark:text-[#e6edf3]">
           {cfg.heading}
         </h2>
-        <p className="mt-2 mb-6 text-sm text-[#6b778c]">{cfg.subheading}</p>
+        <p className="mt-2 mb-6 text-sm text-[#6b778c] dark:text-[#8b949e]">
+          {cfg.subheading}
+        </p>
 
         <form action={formAction} className="flex flex-col gap-4" noValidate>
           <AuthInputField
@@ -80,11 +82,11 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#6b778c]">
+        <p className="mt-5 text-center text-sm text-[#6b778c] dark:text-[#8b949e]">
           {cfg.switchText}{" "}
           <Link
             href={cfg.switchHref}
-            className="font-medium text-[#0052cc] hover:underline"
+            className="font-medium text-[#0052cc] hover:underline dark:text-[#4c9aff]"
           >
             {cfg.switchLinkText}
           </Link>
