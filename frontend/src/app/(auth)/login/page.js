@@ -24,12 +24,10 @@ export default function LoginPage() {
       sideDescription={cfg.sideDescription}
     >
       <div className="w-full">
-        <h2 className="text-[22px] font-semibold tracking-tight text-[#172b4d] dark:text-zinc-50">
+        <h2 className="text-[22px] font-semibold tracking-tight text-[#172b4d]">
           {cfg.heading}
         </h2>
-        <p className="mt-2 mb-6 text-sm text-[#6b778c] dark:text-zinc-400">
-          {cfg.subheading}
-        </p>
+        <p className="mt-2 mb-6 text-sm text-[#6b778c]">{cfg.subheading}</p>
 
         <form action={formAction} className="flex flex-col gap-4" noValidate>
           <AuthInputField
@@ -67,7 +65,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#6b778c] dark:text-zinc-400">
+        <p className="mt-5 text-center text-sm text-[#6b778c]">
           {cfg.switchText}{" "}
           <Link
             href={cfg.switchHref}
