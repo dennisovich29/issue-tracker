@@ -19,6 +19,11 @@ async def get_by_username(db: AsyncSession, username: str) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def list_all(db: AsyncSession) -> list[User]:
+    result = await db.execute(select(User).order_by(User.username))
+    return list(result.scalars().all())
+
+
 async def create(
     db: AsyncSession,
     *,

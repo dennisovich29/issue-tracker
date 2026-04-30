@@ -43,8 +43,9 @@ COPY --from=builder /app/alembic ./alembic/
 COPY --from=builder /app/alembic.ini ./
 
 # Copy entrypoint script that runs migrations then starts the server.
+# sed strips Windows-style \r\n line endings so the shebang is valid on Linux.
 COPY entrypoint.sh ./
-RUN chmod +x entrypoint.sh
+RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh
 
 # Never run as root — limits blast radius if the container is compromised.
 RUN useradd --create-home appuser

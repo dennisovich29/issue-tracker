@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,8 +11,10 @@ async def create(db: AsyncSession, issue_data: dict[str, Any]) -> Issue:
     issue = Issue(**issue_data)
     db.add(issue)
     await db.commit()
-    await db.refresh(issue, ["owner", "assignee", "reviewer"])
-    return issue
+    reloaded = await get_by_id(db, cast(int, issue.id))
+    if reloaded is None:
+        raise RuntimeError("Expected issue row after create.")
+    return reloaded
 
 
 async def get_by_id(
@@ -91,8 +93,14 @@ async def update(
     for key, value in update_data.items():
         setattr(issue, key, value)
     await db.commit()
-    await db.refresh(issue, ["owner", "assignee", "reviewer"])
-    return issue
+    # Re-fetch instead of partial refresh: refresh(issue, ["owner", ...]) only
+    # reloads those relationships and can expire scalars like updated_at, which
+    # then lazy-load during Pydantic serialization and raises MissingGreenlet
+    # in async mode.
+    reloaded = await get_by_id(db, cast(int, issue.id))
+    if reloaded is None:
+        raise RuntimeError("Expected issue row after update.")
+    return reloaded
 
 
 async def delete(db: AsyncSession, issue: Issue) -> None:
