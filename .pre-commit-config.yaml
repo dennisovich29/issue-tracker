@@ -50,7 +50,7 @@ repos:
   hooks:
     - id: eslint
       name: eslint (frontend)
-      entry: bash -c 'cd frontend && pnpm lint'
+      entry: bash -c 'cd frontend && npx pnpm lint'
       language: system
       files: ^frontend/.*\.(js|jsx|ts|tsx)$
       pass_filenames: false

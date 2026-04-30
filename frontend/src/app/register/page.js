@@ -3,103 +3,95 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { registerAction } from "@/app/actions/auth";
+import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import AuthInputField from "@/components/auth/AuthInputField";
+import AuthStatusMessage from "@/components/auth/AuthStatusMessage";
+import { AUTH_CONFIG } from "@/components/auth/authConfig";
+
+const cfg = AUTH_CONFIG.register;
 
 export default function RegisterPage() {
   const [state, formAction, isPending] = useActionState(registerAction, null);
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center bg-zinc-50 px-4 dark:bg-black">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm dark:bg-zinc-900">
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Create account
-        </h1>
+    <AuthSplitLayout
+      sideTitle={cfg.sideTitle
+        .split("\n")
+        .reduce(
+          (acc, line, i) => (i === 0 ? [line] : [...acc, <br key={i} />, line]),
+          [],
+        )}
+      sideDescription={cfg.sideDescription}
+    >
+      <div className="w-full">
+        <h2 className="text-[22px] font-semibold tracking-tight text-[#172b4d] dark:text-zinc-50">
+          {cfg.heading}
+        </h2>
+        <p className="mt-2 mb-6 text-sm text-[#6b778c] dark:text-zinc-400">
+          {cfg.subheading}
+        </p>
 
-        <form action={formAction} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="username"
-              className="text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Username
-            </label>
-            <input
-              id="username"
-              name="username"
-              type="text"
-              autoComplete="username"
-              required
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:focus:ring-zinc-700"
-            />
-            {state?.errors?.username && (
-              <p className="text-xs text-red-500">{state.errors.username[0]}</p>
-            )}
-          </div>
+        <form action={formAction} className="flex flex-col gap-4" noValidate>
+          <AuthInputField
+            id="email"
+            name="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            placeholder="you@example.com"
+            error={state?.errors?.email?.[0]}
+          />
 
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="email"
-              className="text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:focus:ring-zinc-700"
-            />
-            {state?.errors?.email && (
-              <p className="text-xs text-red-500">{state.errors.email[0]}</p>
-            )}
-          </div>
+          <AuthInputField
+            id="username"
+            name="username"
+            label="Username"
+            type="text"
+            autoComplete="username"
+            required
+            placeholder="jane_doe"
+            minLength={3}
+            maxLength={32}
+            pattern="^[a-zA-Z0-9_-]+$"
+            help="3–32 chars · letters, numbers, _ or -"
+            error={state?.errors?.username?.[0]}
+          />
 
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="password"
-              className="text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:focus:ring-zinc-700"
-            />
-            {state?.errors?.password && (
-              <p className="text-xs text-red-500">{state.errors.password[0]}</p>
-            )}
-          </div>
+          <AuthInputField
+            id="password"
+            name="password"
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            required
+            placeholder="At least 8 characters"
+            minLength={8}
+            maxLength={128}
+            error={state?.errors?.password?.[0]}
+          />
 
-          {state?.message && (
-            <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-              {state.message}
-            </p>
-          )}
+          <AuthStatusMessage message={state?.message} />
 
           <button
             type="submit"
             disabled={isPending}
-            className="mt-2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-50 dark:text-black dark:hover:bg-zinc-300"
+            className="w-full inline-flex items-center justify-center rounded-[3px] border border-[#0052cc] bg-[#0052cc] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#0747a6] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isPending ? "Creating account…" : "Create account"}
+            {isPending ? cfg.pendingLabel : cfg.submitLabel}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-          Already have an account?{" "}
+        <p className="mt-5 text-center text-sm text-[#6b778c] dark:text-zinc-400">
+          {cfg.switchText}{" "}
           <Link
-            href="/login"
-            className="font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-50"
+            href={cfg.switchHref}
+            className="font-medium text-[#0052cc] hover:underline"
           >
-            Sign in
+            {cfg.switchLinkText}
           </Link>
         </p>
       </div>
-    </div>
+    </AuthSplitLayout>
   );
 }
