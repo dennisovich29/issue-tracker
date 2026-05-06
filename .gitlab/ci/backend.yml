@@ -103,6 +103,9 @@ docker-push:
   environment:
     name: production
   before_script:
+    - echo "DEBUG ECR_REGISTRY=[${ECR_REGISTRY}]"
+    - echo "DEBUG ECR_REPOSITORY=[${ECR_REPOSITORY}]"
+    - echo "DEBUG AWS_ACCESS_KEY_ID set=$(if [ -n \"$AWS_ACCESS_KEY_ID\" ]; then echo YES; else echo NO; fi)"
     - mkdir -p /kaniko/.docker
     - >-
       echo "{\"credsStore\":\"ecr-login\",\"credHelpers\":{\"${ECR_REGISTRY}\":\"ecr-login\"}}" > /kaniko/.docker/config.json
