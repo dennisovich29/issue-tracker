@@ -100,6 +100,8 @@ docker-push:
     entrypoint: [""]
   variables:
     KANIKO_CACHE: "true"
+  environment:
+    name: production
   before_script:
     - mkdir -p /kaniko/.docker
     - >-
