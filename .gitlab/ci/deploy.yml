@@ -1,7 +1,100 @@
 variables:
   NODE_VERSION: "20"
 
-# ── DEPLOY ───────────────────────────────────────────────────────────────────
+# ── BACKEND CD (ECR → Migrate → ECS Fargate) ────────────────────────────────
+
+.aws-base:
+  image:
+    name: amazon/aws-cli:2.17.0
+    entrypoint: [""]
+  variables:
+    AWS_DEFAULT_REGION: $AWS_REGION
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - backend/**/*
+        - .gitlab/ci/backend.yml
+    - when: never
+
+# Run Alembic migration against RDS using ECS RunTask (same VPC/subnets).
+# This ensures the DB schema is updated BEFORE new code is deployed.
+# If migration fails → pipeline stops, deploy never happens.
+migrate-db:
+  extends: .aws-base
+  stage: migrate
+  needs: ["docker-push"]
+  environment:
+    name: production
+  script:
+    - echo "Running DB migration via ECS RunTask..."
+    # Run a one-off Fargate task using the newly built image
+    - >-
+      TASK_ARN=$(aws ecs run-task
+      --cluster "${ECS_CLUSTER}"
+      --task-definition "${ECS_TASK_DEFINITION}"
+      --launch-type FARGATE
+      --network-configuration "awsvpcConfiguration={subnets=[${ECS_SUBNETS}],securityGroups=[${ECS_SECURITY_GROUP}],assignPublicIp=DISABLED}"
+      --overrides "{\"containerOverrides\":[{\"name\":\"${ECS_CONTAINER_NAME}\",\"command\":[\"alembic\",\"upgrade\",\"head\"]}]}"
+      --query 'tasks[0].taskArn'
+      --output text)
+    - echo "Migration task started - ${TASK_ARN}"
+    # Wait for the migration task to complete
+    - aws ecs wait tasks-stopped --cluster "${ECS_CLUSTER}" --tasks "${TASK_ARN}"
+    # Check exit code — fail pipeline if migration failed
+    - >-
+      EXIT_CODE=$(aws ecs describe-tasks
+      --cluster "${ECS_CLUSTER}"
+      --tasks "${TASK_ARN}"
+      --query 'tasks[0].containers[0].exitCode'
+      --output text)
+    - |
+      if [ "$EXIT_CODE" != "0" ]; then
+        echo "ERROR: Migration failed with exit code ${EXIT_CODE}"
+        echo "Fetching logs..."
+        aws ecs describe-tasks --cluster "${ECS_CLUSTER}" --tasks "${TASK_ARN}" --query 'tasks[0].stoppedReason' --output text
+        exit 1
+      fi
+    - echo "Migration completed successfully."
+
+# Deploy new image to ECS service with deployment circuit breaker.
+# If new tasks fail health checks, ECS auto-rolls back.
+deploy-backend:
+  extends: .aws-base
+  stage: deploy
+  needs: ["migrate-db"]
+  script:
+    - echo "Registering new task definition revision..."
+    # Fetch current task definition (strip non-registration fields)
+    - >-
+      aws ecs describe-task-definition
+      --task-definition "${ECS_TASK_DEFINITION}"
+      --query 'taskDefinition'
+      --output json |
+      sed -e 's|"image":"[^"]*"|"image":"'"${ECR_REGISTRY}/${ECR_REPOSITORY}:${CI_COMMIT_SHORT_SHA}"'"|g' |
+      jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' > new-task-def.json
+    # Register the new task definition
+    - >-
+      NEW_REVISION=$(aws ecs register-task-definition
+      --cli-input-json file://new-task-def.json
+      --query 'taskDefinition.taskDefinitionArn'
+      --output text)
+    - echo "Registered - ${NEW_REVISION}"
+    # Update service to use new task definition (circuit breaker handles rollback)
+    - >-
+      aws ecs update-service
+      --cluster "${ECS_CLUSTER}"
+      --service "${ECS_SERVICE}"
+      --task-definition "${NEW_REVISION}"
+      --force-new-deployment
+    - echo "Deployment initiated. ECS circuit breaker will auto-rollback on failure."
+    # Wait for service to stabilize (new tasks pass health checks)
+    - aws ecs wait services-stable --cluster "${ECS_CLUSTER}" --services "${ECS_SERVICE}"
+    - echo "Deployment complete — service is stable."
+  environment:
+    name: production
+    url: $BACKEND_URL
+
+# ── FRONTEND DEPLOY (Vercel) ────────────────────────────────────────────────
 
 .deploy-base:
   stage: deploy

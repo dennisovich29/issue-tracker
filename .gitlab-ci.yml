@@ -9,6 +9,7 @@ stages:
   - security
   - test
   - build
+  - migrate
   - deploy
 
 include:

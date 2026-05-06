@@ -70,37 +70,53 @@ pytest:
 
 # ── BUILD (Docker) ───────────────────────────────────────────────────────────
 
+# MR pipeline: build only (--no-push) to verify Dockerfile is valid
 docker-build:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
-  variables:
-    # Kaniko builds inside the container — no Docker daemon needed.
-    # Works on shared K8s runners where DinD is not available.
-    KANIKO_CACHE: "true"
   before_script:
-    # Create Docker auth config for GitLab registry (Kaniko reads this file)
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"${CI_REGISTRY}\":{\"auth\":\"$(printf "%s:%s" "${CI_REGISTRY_USER}" "${CI_REGISTRY_PASSWORD}" | base64)\"}}}" > /kaniko/.docker/config.json
   script:
     - /kaniko/executor
         --context "${CI_PROJECT_DIR}/backend"
         --dockerfile "${CI_PROJECT_DIR}/backend/Dockerfile"
-        --destination "${CI_REGISTRY_IMAGE}/backend:${CI_COMMIT_SHORT_SHA}"
-        --destination "${CI_REGISTRY_IMAGE}/backend:ci"
-        --cache=${KANIKO_CACHE}
+        --no-push
+        --cache=true
         --cache-repo="${CI_REGISTRY_IMAGE}/backend/cache"
   rules:
-    - changes:
-        - backend/Dockerfile
-        - backend/pyproject.toml
-        - backend/uv.lock
-        - backend/.python-version
-        - backend/app/**/*
-        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - backend/**/*
         - .gitlab/ci/backend.yml
-        - backend/alembic/**/*
+
+# Main branch: build and push to ECR with commit SHA tag
+docker-push:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  variables:
+    KANIKO_CACHE: "true"
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - >-
+      echo "{\"credsStore\":\"ecr-login\",\"credHelpers\":{\"${ECR_REGISTRY}\":\"ecr-login\"}}" > /kaniko/.docker/config.json
+  script:
+    - /kaniko/executor
+        --context "${CI_PROJECT_DIR}/backend"
+        --dockerfile "${CI_PROJECT_DIR}/backend/Dockerfile"
+        --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:${CI_COMMIT_SHORT_SHA}"
+        --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:latest"
+        --cache=${KANIKO_CACHE}
+        --cache-repo="${ECR_REGISTRY}/${ECR_REPOSITORY}/cache"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - backend/**/*
+        - .gitlab/ci/backend.yml
         - backend/alembic.ini
     - when: never
   retry:
