@@ -6,6 +6,7 @@ Uses mocks for the repository layer to test business logic in isolation.
 
 from unittest.mock import AsyncMock, patch
 
+import pydantic
 import pytest
 
 from app.core.exceptions import AppError
@@ -190,5 +191,5 @@ class TestListComments:
 
 class TestCommentValidation:
     def test_empty_content_rejected(self):
-        with pytest.raises(Exception):
+        with pytest.raises(pydantic.ValidationError):
             CommentCreate(content="")

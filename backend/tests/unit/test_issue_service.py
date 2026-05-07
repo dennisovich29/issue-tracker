@@ -10,7 +10,7 @@ import pytest
 
 from app.core.exceptions import AppError
 from app.models.issue import Issue, IssuePriority, IssueStatus
-from app.schemas.issue import IssueUpdate
+from app.schemas.issue import IssueCreate, IssueUpdate
 from app.services import issue_service
 
 # ── Helpers ──────────────────────────────────────────────────────────────
@@ -377,3 +377,115 @@ class TestDeleteGuards:
 
         await issue_service.delete_issue(db, 100, current_user_id=1)
         mock_repo.delete.assert_called_once_with(db, issue)
+
+
+# ── Create Issue ─────────────────────────────────────────────────────────
+
+
+class TestCreateIssue:
+    @pytest.mark.asyncio
+    @patch("app.services.issue_service.issue_repo")
+    async def test_create_issue_sets_owner_and_open_status(self, mock_repo):
+        issue = _make_issue(status=IssueStatus.OPEN, owner_id=5)
+        mock_repo.create = AsyncMock(return_value=issue)
+
+        db = AsyncMock()
+        data = IssueCreate(title="New bug")
+
+        await issue_service.create_issue(db, data, current_user_id=5)
+
+        mock_repo.create.assert_called_once()
+        passed_data = mock_repo.create.call_args[0][1]
+        assert passed_data["owner_id"] == 5
+        assert passed_data["status"] == IssueStatus.OPEN
+
+    @pytest.mark.asyncio
+    @patch("app.services.issue_service.issue_repo")
+    async def test_create_issue_passes_through_fields(self, mock_repo):
+        issue = _make_issue()
+        mock_repo.create = AsyncMock(return_value=issue)
+
+        db = AsyncMock()
+        data = IssueCreate(
+            title="My issue",
+            description="Details here",
+            priority=IssuePriority.HIGH,
+        )
+
+        await issue_service.create_issue(db, data, current_user_id=1)
+
+        passed_data = mock_repo.create.call_args[0][1]
+        assert passed_data["title"] == "My issue"
+        assert passed_data["description"] == "Details here"
+        assert passed_data["priority"] == IssuePriority.HIGH
+
+
+# ── Get Issue ────────────────────────────────────────────────────────────
+
+
+class TestGetIssue:
+    @pytest.mark.asyncio
+    @patch("app.services.issue_service.issue_repo")
+    async def test_get_issue_found(self, mock_repo):
+        issue = _make_issue()
+        mock_repo.get_by_id = AsyncMock(return_value=issue)
+
+        db = AsyncMock()
+        result = await issue_service.get_issue(db, issue_id=100)
+
+        assert result == issue
+        mock_repo.get_by_id.assert_called_once_with(db, 100)
+
+    @pytest.mark.asyncio
+    @patch("app.services.issue_service.issue_repo")
+    async def test_get_issue_not_found(self, mock_repo):
+        mock_repo.get_by_id = AsyncMock(return_value=None)
+
+        db = AsyncMock()
+        with pytest.raises(AppError) as exc_info:
+            await issue_service.get_issue(db, issue_id=999)
+        assert exc_info.value.status_code == 404
+
+
+# ── List Issues ──────────────────────────────────────────────────────────
+
+
+class TestListIssues:
+    @pytest.mark.asyncio
+    @patch("app.services.issue_service.issue_repo")
+    async def test_list_issues_delegates_filters_to_repo(self, mock_repo):
+        mock_repo.list_issues = AsyncMock(return_value=([], 0))
+
+        db = AsyncMock()
+        await issue_service.list_issues(
+            db,
+            status_filter=IssueStatus.OPEN,
+            priority=IssuePriority.HIGH,
+            assignee_id=2,
+            q="bug",
+            limit=10,
+            offset=5,
+        )
+
+        mock_repo.list_issues.assert_called_once_with(
+            db,
+            status=IssueStatus.OPEN,
+            priority=IssuePriority.HIGH,
+            assignee_id=2,
+            reviewer_id=None,
+            q="bug",
+            limit=10,
+            offset=5,
+        )
+
+    @pytest.mark.asyncio
+    @patch("app.services.issue_service.issue_repo")
+    async def test_list_issues_returns_tuple_of_list_and_count(self, mock_repo):
+        issues = [_make_issue(), _make_issue()]
+        mock_repo.list_issues = AsyncMock(return_value=(issues, 2))
+
+        db = AsyncMock()
+        result_issues, count = await issue_service.list_issues(db)
+
+        assert result_issues == issues
+        assert count == 2
