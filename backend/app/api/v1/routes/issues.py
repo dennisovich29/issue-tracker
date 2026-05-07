@@ -7,6 +7,7 @@ from app.models.issue import IssuePriority, IssueStatus
 from app.models.user import User
 from app.schemas.issue import (
     IssueCreate,
+    IssueFilterParams,
     IssueListResponse,
     IssueResponse,
     IssueUpdate,
@@ -28,9 +29,8 @@ async def list_issues(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ) -> IssueListResponse:
-    issues, total = await issue_service.list_issues(
-        db,
-        status_filter=status_filter,
+    filters = IssueFilterParams(
+        status=status_filter,
         priority=priority,
         assignee_id=assignee_id,
         reviewer_id=reviewer_id,
@@ -38,11 +38,12 @@ async def list_issues(
         limit=limit,
         offset=offset,
     )
+    issues, total = await issue_service.list_issues(db, filters=filters)
     return IssueListResponse(
         items=[IssueResponse.model_validate(i) for i in issues],
         total=total,
-        limit=limit,
-        offset=offset,
+        limit=filters.limit,
+        offset=filters.offset,
     )
 
 

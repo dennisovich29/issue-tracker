@@ -1,26 +1,23 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.refresh_token import RefreshToken
+from app.schemas.auth import RefreshTokenCreate
 
 
 async def create(
     db: AsyncSession,
-    *,
-    jti: str,
-    user_id: int,
-    expires_delta: timedelta,
-    device_info: str | None = None,
-    ip_address: str | None = None,
+    token_data: RefreshTokenCreate,
 ) -> RefreshToken:
+    """Persist a new refresh token row."""
     token = RefreshToken(
-        jti=jti,
-        user_id=user_id,
-        device_info=device_info,
-        ip_address=ip_address,
-        expires_at=datetime.now(timezone.utc) + expires_delta,
+        jti=token_data.jti,
+        user_id=token_data.user_id,
+        device_info=token_data.session.device_info,
+        ip_address=token_data.session.ip_address,
+        expires_at=datetime.now(timezone.utc) + token_data.expires_delta,
     )
     db.add(token)
     return token

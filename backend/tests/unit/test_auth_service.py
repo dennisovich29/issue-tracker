@@ -11,6 +11,7 @@ import pytest
 
 from app.core.exceptions import ConflictError, UnauthorizedError
 from app.models.user import User
+from app.schemas.auth import SessionContext
 from app.services import auth_service
 
 # ── Helpers ──────────────────────────────────────────────────────────────
@@ -160,7 +161,9 @@ class TestCreateTokenPair:
         db = AsyncMock()
         user = _make_user()
 
-        access_token, refresh_jwt = await auth_service.create_token_pair(db, user)
+        access_token, refresh_jwt = await auth_service.create_token_pair(
+            db, user, session=SessionContext()
+        )
 
         assert isinstance(access_token, str)
         assert isinstance(refresh_jwt, str)
@@ -183,7 +186,7 @@ class TestCreateTokenPair:
         db = AsyncMock()
         user = _make_user()
 
-        await auth_service.create_token_pair(db, user)
+        await auth_service.create_token_pair(db, user, session=SessionContext())
 
         mock_rt_repo.revoke_by_ids.assert_called_once_with(db, [30])
 
@@ -200,7 +203,7 @@ class TestCreateTokenPair:
         db = AsyncMock()
         user = _make_user()
 
-        await auth_service.create_token_pair(db, user)
+        await auth_service.create_token_pair(db, user, session=SessionContext())
 
         mock_rt_repo.revoke_by_ids.assert_not_called()
 
@@ -219,7 +222,9 @@ class TestRefreshTokens:
         mock_rt_repo.create = AsyncMock()
 
         db = AsyncMock()
-        access, refresh = await auth_service.refresh_tokens(db, "old-jti", user_id=1)
+        access, refresh = await auth_service.refresh_tokens(
+            db, "old-jti", user_id=1, session=SessionContext()
+        )
 
         assert isinstance(access, str)
         assert isinstance(refresh, str)
@@ -236,7 +241,9 @@ class TestRefreshTokens:
 
         db = AsyncMock()
         with pytest.raises(UnauthorizedError):
-            await auth_service.refresh_tokens(db, "revoked-jti", user_id=1)
+            await auth_service.refresh_tokens(
+                db, "revoked-jti", user_id=1, session=SessionContext()
+            )
 
     @pytest.mark.asyncio
     @patch("app.services.auth_service.refresh_token_repo")
@@ -245,7 +252,9 @@ class TestRefreshTokens:
 
         db = AsyncMock()
         with pytest.raises(UnauthorizedError):
-            await auth_service.refresh_tokens(db, "missing-jti", user_id=1)
+            await auth_service.refresh_tokens(
+                db, "missing-jti", user_id=1, session=SessionContext()
+            )
 
     @pytest.mark.asyncio
     @patch("app.services.auth_service.refresh_token_repo")
@@ -256,7 +265,9 @@ class TestRefreshTokens:
 
         db = AsyncMock()
         with pytest.raises(UnauthorizedError):
-            await auth_service.refresh_tokens(db, "expired-jti", user_id=1)
+            await auth_service.refresh_tokens(
+                db, "expired-jti", user_id=1, session=SessionContext()
+            )
 
 
 # ── Revoke Refresh Token ──────────────────────────────────────────────────

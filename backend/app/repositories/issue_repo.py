@@ -4,7 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from app.models.issue import Issue, IssuePriority, IssueStatus
+from app.models.issue import Issue
+from app.schemas.issue import IssueFilterParams
 
 
 async def create(db: AsyncSession, issue_data: dict[str, Any]) -> Issue:
@@ -36,26 +37,20 @@ async def get_by_id(
 async def list_issues(
     db: AsyncSession,
     *,
-    status: IssueStatus | None = None,
-    priority: IssuePriority | None = None,
-    assignee_id: int | None = None,
-    reviewer_id: int | None = None,
-    q: str | None = None,
-    limit: int = 20,
-    offset: int = 0,
+    filters: IssueFilterParams,
 ) -> tuple[list[Issue], int]:
     # Build base filter conditions
     conditions = []
-    if status is not None:
-        conditions.append(Issue.status == status)
-    if priority is not None:
-        conditions.append(Issue.priority == priority)
-    if assignee_id is not None:
-        conditions.append(Issue.assignee_id == assignee_id)
-    if reviewer_id is not None:
-        conditions.append(Issue.reviewer_id == reviewer_id)
-    if q:
-        conditions.append(Issue.title.ilike(f"%{q}%"))
+    if filters.status is not None:
+        conditions.append(Issue.status == filters.status)
+    if filters.priority is not None:
+        conditions.append(Issue.priority == filters.priority)
+    if filters.assignee_id is not None:
+        conditions.append(Issue.assignee_id == filters.assignee_id)
+    if filters.reviewer_id is not None:
+        conditions.append(Issue.reviewer_id == filters.reviewer_id)
+    if filters.q:
+        conditions.append(Issue.title.ilike(f"%{filters.q}%"))
 
     # Count total matching rows
     count_stmt = select(func.count()).select_from(Issue)
@@ -73,8 +68,8 @@ async def list_issues(
             joinedload(Issue.reviewer),
         )
         .order_by(Issue.created_at.desc())
-        .limit(limit)
-        .offset(offset)
+        .limit(filters.limit)
+        .offset(filters.offset)
     )
     if conditions:
         query = query.where(*conditions)

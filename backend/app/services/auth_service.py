@@ -12,7 +12,7 @@ from app.core.security import (
 )
 from app.models.user import User
 from app.repositories import refresh_token_repo, user_repo
-from app.schemas.auth import RegisterRequest
+from app.schemas.auth import RefreshTokenCreate, RegisterRequest, SessionContext
 
 
 async def register_user(db: AsyncSession, payload: RegisterRequest) -> User:
@@ -47,8 +47,7 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> User
 async def create_token_pair(
     db: AsyncSession,
     user: User,
-    device_info: str | None = None,
-    ip_address: str | None = None,
+    session: SessionContext,
 ) -> tuple[str, str]:
     """Return (access_token, refresh_jwt). Cookie setting is the caller's job."""
     # Limit active sessions: revoke oldest tokens beyond the configured max
@@ -66,14 +65,13 @@ async def create_token_pair(
         expires_delta=refresh_delta,
     )
 
-    await refresh_token_repo.create(
-        db,
+    token_data = RefreshTokenCreate(
         jti=jti,
-        user_id=user.id,  # type: ignore[arg-type]
+        user_id=user.id,
         expires_delta=refresh_delta,
-        device_info=device_info,
-        ip_address=ip_address,
+        session=session,
     )
+    await refresh_token_repo.create(db, token_data=token_data)
     await db.commit()
 
     return access_token, refresh_jwt
@@ -83,8 +81,7 @@ async def refresh_tokens(
     db: AsyncSession,
     jti: str,
     user_id: int,
-    device_info: str | None = None,
-    ip_address: str | None = None,
+    session: SessionContext,
 ) -> tuple[str, str]:
     db_token = await refresh_token_repo.get_by_jti_and_user(db, jti, user_id)
 
@@ -106,14 +103,13 @@ async def refresh_tokens(
         subject=user_id, expires_delta=refresh_delta
     )
 
-    await refresh_token_repo.create(
-        db,
+    token_data = RefreshTokenCreate(
         jti=new_jti,
         user_id=user_id,
         expires_delta=refresh_delta,
-        device_info=device_info,
-        ip_address=ip_address,
+        session=session,
     )
+    await refresh_token_repo.create(db, token_data=token_data)
     await db.commit()  # commits revocation + new token atomically
 
     return access_token, refresh_jwt

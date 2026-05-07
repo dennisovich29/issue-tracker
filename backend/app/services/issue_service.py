@@ -3,9 +3,9 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError
-from app.models.issue import Issue, IssuePriority, IssueStatus
+from app.models.issue import Issue, IssueStatus
 from app.repositories import issue_repo
-from app.schemas.issue import IssueCreate, IssueUpdate
+from app.schemas.issue import IssueCreate, IssueFilterParams, IssueUpdate
 
 
 async def create_issue(
@@ -32,24 +32,9 @@ async def get_issue(
 async def list_issues(
     db: AsyncSession,
     *,
-    status_filter: IssueStatus | None = None,
-    priority: IssuePriority | None = None,
-    assignee_id: int | None = None,
-    reviewer_id: int | None = None,
-    q: str | None = None,
-    limit: int = 20,
-    offset: int = 0,
+    filters: IssueFilterParams,
 ) -> tuple[list[Issue], int]:
-    return await issue_repo.list_issues(
-        db,
-        status=status_filter,
-        priority=priority,
-        assignee_id=assignee_id,
-        reviewer_id=reviewer_id,
-        q=q,
-        limit=limit,
-        offset=offset,
-    )
+    return await issue_repo.list_issues(db, filters=filters)
 
 
 async def update_issue(

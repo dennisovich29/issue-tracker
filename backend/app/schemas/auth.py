@@ -1,4 +1,22 @@
+from datetime import timedelta
+
 from pydantic import BaseModel, EmailStr, Field
+
+
+class SessionContext(BaseModel):
+    """Request metadata captured at login/refresh for session tracking."""
+
+    device_info: str | None = None
+    ip_address: str | None = None
+
+
+class RefreshTokenCreate(BaseModel):
+    """All data needed to persist a new refresh token row."""
+
+    jti: str
+    user_id: int
+    expires_delta: timedelta
+    session: SessionContext = SessionContext()
 
 
 class RegisterRequest(BaseModel):

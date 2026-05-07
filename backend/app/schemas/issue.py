@@ -6,6 +6,18 @@ from app.models.issue import IssuePriority, IssueStatus
 from app.schemas.user import UserSummary
 
 
+class IssueFilterParams(BaseModel):
+    """Query filters for listing issues. Used across route → service → repo."""
+
+    status: IssueStatus | None = None
+    priority: IssuePriority | None = None
+    assignee_id: int | None = None
+    reviewer_id: int | None = None
+    q: str | None = None
+    limit: int = Field(20, ge=1, le=100)
+    offset: int = Field(0, ge=0)
+
+
 class IssueCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255)
     description: str | None = None

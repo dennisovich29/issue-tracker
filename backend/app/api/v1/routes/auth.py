@@ -13,6 +13,7 @@ from app.schemas.auth import (
     LoginRequest,
     MessageResponse,
     RegisterRequest,
+    SessionContext,
 )
 from app.schemas.user import UserResponse
 from app.services.auth_service import (
@@ -78,8 +79,10 @@ async def login(
     access_token, refresh_jwt = await create_token_pair(
         db,
         user,
-        device_info=request.headers.get("User-Agent"),
-        ip_address=request.client.host if request.client else None,
+        session=SessionContext(
+            device_info=request.headers.get("User-Agent"),
+            ip_address=request.client.host if request.client else None,
+        ),
     )
     _set_refresh_cookie(response, refresh_jwt)
     return AuthResponse(access_token=access_token)
@@ -110,8 +113,10 @@ async def refresh(
         db,
         jti=jti,
         user_id=int(user_id),
-        device_info=request.headers.get("User-Agent"),
-        ip_address=request.client.host if request.client else None,
+        session=SessionContext(
+            device_info=request.headers.get("User-Agent"),
+            ip_address=request.client.host if request.client else None,
+        ),
     )
     _set_refresh_cookie(response, new_refresh_jwt)
     return AuthResponse(access_token=access_token)

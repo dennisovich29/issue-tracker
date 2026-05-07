@@ -456,10 +456,10 @@ class TestListIssues:
     async def test_list_issues_delegates_filters_to_repo(self, mock_repo):
         mock_repo.list_issues = AsyncMock(return_value=([], 0))
 
-        db = AsyncMock()
-        await issue_service.list_issues(
-            db,
-            status_filter=IssueStatus.OPEN,
+        from app.schemas.issue import IssueFilterParams
+
+        filters = IssueFilterParams(
+            status=IssueStatus.OPEN,
             priority=IssuePriority.HIGH,
             assignee_id=2,
             q="bug",
@@ -467,15 +467,12 @@ class TestListIssues:
             offset=5,
         )
 
+        db = AsyncMock()
+        await issue_service.list_issues(db, filters=filters)
+
         mock_repo.list_issues.assert_called_once_with(
             db,
-            status=IssueStatus.OPEN,
-            priority=IssuePriority.HIGH,
-            assignee_id=2,
-            reviewer_id=None,
-            q="bug",
-            limit=10,
-            offset=5,
+            filters=filters,
         )
 
     @pytest.mark.asyncio
@@ -484,8 +481,12 @@ class TestListIssues:
         issues = [_make_issue(), _make_issue()]
         mock_repo.list_issues = AsyncMock(return_value=(issues, 2))
 
+        from app.schemas.issue import IssueFilterParams
+
         db = AsyncMock()
-        result_issues, count = await issue_service.list_issues(db)
+        result_issues, count = await issue_service.list_issues(
+            db, filters=IssueFilterParams()
+        )
 
         assert result_issues == issues
         assert count == 2
