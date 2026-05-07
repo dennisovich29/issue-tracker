@@ -1,0 +1,139 @@
+﻿{
+    "taskDefinitionArn":  "arn:aws:ecs:ap-south-2:438641188624:task-definition/Issue-tracker-dev-task:1",
+    "containerDefinitions":  [
+                                 {
+                                     "name":  "backend",
+                                     "image":  "438641188624.dkr.ecr.ap-south-2.amazonaws.com/issue_tracker-dev:latest",
+                                     "cpu":  0,
+                                     "portMappings":  [
+                                                          {
+                                                              "containerPort":  8000,
+                                                              "hostPort":  8000,
+                                                              "protocol":  "tcp",
+                                                              "name":  "backend-8000-tcp",
+                                                              "appProtocol":  "http"
+                                                          }
+                                                      ],
+                                     "essential":  true,
+                                     "environment":  [
+                                                         {
+                                                             "name":  "ALLOWED_ORIGINS",
+                                                             "value":  "[\"https://issue-tracker-lime-psi.vercel.app\"]"
+                                                         },
+                                                         {
+                                                             "name":  "DATABASE_URL",
+                                                             "value":  "postgresql+asyncpg://postgres:BostonBitesPizza@issue-db.clks4kq6ihdq.ap-south-2.rds.amazonaws.com:5432/issue_tracker"
+                                                         },
+                                                         {
+                                                             "name":  "PORT",
+                                                             "value":  "8000"
+                                                         },
+                                                         {
+                                                             "name":  "ACCESS_TOKEN_EXPIRE_MINUTES",
+                                                             "value":  "15"
+                                                         },
+                                                         {
+                                                             "name":  "ENVIRONMENT",
+                                                             "value":  "production"
+                                                         },
+                                                         {
+                                                             "name":  "SECRET_KEY",
+                                                             "value":  "vtWi1daZIkDa9_vZLbVPsMdaLL3jLdx52-jbl2BBOICJ2QFC_8LwPeJ56E42gvwXoPHmC5Ii1224juztDNKntQ"
+                                                         },
+                                                         {
+                                                             "name":  "REFRESH_TOKEN_EXPIRE_DAYS",
+                                                             "value":  "7"
+                                                         },
+                                                         {
+                                                             "name":  "MAX_SESSIONS_PER_USER",
+                                                             "value":  "5"
+                                                         }
+                                                     ],
+                                     "environmentFiles":  [
+
+                                                          ],
+                                     "mountPoints":  [
+
+                                                     ],
+                                     "volumesFrom":  [
+
+                                                     ],
+                                     "ulimits":  [
+
+                                                 ],
+                                     "logConfiguration":  {
+                                                              "logDriver":  "awslogs",
+                                                              "options":  {
+                                                                              "awslogs-group":  "/ecs/Issue-tracker-dev-task",
+                                                                              "awslogs-create-group":  "true",
+                                                                              "awslogs-region":  "ap-south-2",
+                                                                              "awslogs-stream-prefix":  "ecs"
+                                                                          },
+                                                              "secretOptions":  [
+
+                                                                                ]
+                                                          },
+                                     "systemControls":  [
+
+                                                        ]
+                                 }
+                             ],
+    "family":  "Issue-tracker-dev-task",
+    "taskRoleArn":  "arn:aws:iam::438641188624:role/ecsTaskRole",
+    "executionRoleArn":  "arn:aws:iam::438641188624:role/ecsTaskExecutionRole",
+    "networkMode":  "awsvpc",
+    "revision":  1,
+    "volumes":  [
+
+                ],
+    "status":  "ACTIVE",
+    "requiresAttributes":  [
+                               {
+                                   "name":  "com.amazonaws.ecs.capability.logging-driver.awslogs"
+                               },
+                               {
+                                   "name":  "ecs.capability.execution-role-awslogs"
+                               },
+                               {
+                                   "name":  "com.amazonaws.ecs.capability.ecr-auth"
+                               },
+                               {
+                                   "name":  "com.amazonaws.ecs.capability.docker-remote-api.1.19"
+                               },
+                               {
+                                   "name":  "com.amazonaws.ecs.capability.task-iam-role"
+                               },
+                               {
+                                   "name":  "ecs.capability.execution-role-ecr-pull"
+                               },
+                               {
+                                   "name":  "com.amazonaws.ecs.capability.docker-remote-api.1.18"
+                               },
+                               {
+                                   "name":  "ecs.capability.task-eni"
+                               },
+                               {
+                                   "name":  "com.amazonaws.ecs.capability.docker-remote-api.1.29"
+                               }
+                           ],
+    "placementConstraints":  [
+
+                             ],
+    "compatibilities":  [
+                            "EC2",
+                            "FARGATE",
+                            "MANAGED_INSTANCES"
+                        ],
+    "runtimePlatform":  {
+                            "cpuArchitecture":  "X86_64",
+                            "operatingSystemFamily":  "LINUX"
+                        },
+    "requiresCompatibilities":  [
+                                    "FARGATE"
+                                ],
+    "cpu":  "512",
+    "memory":  "1024",
+    "registeredAt":  "2026-05-05T15:11:58.314000+05:30",
+    "registeredBy":  "arn:aws:iam::438641188624:user/IssueTrackerAdmin",
+    "enableFaultInjection":  false
+}
