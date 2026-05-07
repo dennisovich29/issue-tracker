@@ -1,6 +1,6 @@
 variables:
   PNPM_VERSION: "10"
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
 
 .frontend-base:
   image: node:${NODE_VERSION}-alpine

@@ -1,5 +1,5 @@
 variables:
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
 
 # ── BACKEND CD (ECR → Migrate → ECS Fargate) ────────────────────────────────
 
@@ -7,6 +7,8 @@ variables:
   image:
     name: amazon/aws-cli:2.17.0
     entrypoint: [""]
+  before_script:
+    - yum install -y jq
   variables:
     AWS_DEFAULT_REGION: $AWS_REGION
   rules:
@@ -19,7 +21,7 @@ variables:
 # Deploy new image to ECS service with deployment circuit breaker.
 # If new tasks fail health checks, ECS auto-rolls back.
 # Migrations run automatically via entrypoint.sh on container startup.
-deploy-backend:
+deploy:backend:
   extends: .aws-base
   stage: deploy
   needs: ["docker-push"]
@@ -31,8 +33,11 @@ deploy-backend:
       --task-definition "${ECS_TASK_DEFINITION}"
       --query 'taskDefinition'
       --output json |
-      sed -e 's|"image":"[^"]*"|"image":"'"${ECR_REGISTRY}/${ECR_REPOSITORY}:${CI_COMMIT_SHORT_SHA}"'"|g' |
-      jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)' > new-task-def.json
+      jq --arg IMAGE "${ECR_REGISTRY}/${ECR_REPOSITORY}:${CI_COMMIT_SHORT_SHA}"
+         --arg NAME "${ECS_CONTAINER_NAME}"
+         '(.containerDefinitions[] | select(.name == $NAME) | .image) = $IMAGE |
+          del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)'
+      > new-task-def.json
     # Register the new task definition
     - >-
       NEW_REVISION=$(aws ecs register-task-definition
@@ -49,7 +54,19 @@ deploy-backend:
       --force-new-deployment
     - echo "Deployment initiated. ECS circuit breaker will auto-rollback on failure."
     # Wait for service to stabilize (new tasks pass health checks)
-    - aws ecs wait services-stable --cluster "${ECS_CLUSTER}" --services "${ECS_SERVICE}"
+    - |
+      for i in $(seq 1 30); do
+        STATUS=$(aws ecs describe-services \
+          --cluster "${ECS_CLUSTER}" \
+          --services "${ECS_SERVICE}" \
+          --query 'services[0].deployments[?status==`PRIMARY`].rolloutState' \
+          --output text)
+        echo "[$i/30] Rollout state: $STATUS"
+        [ "$STATUS" = "COMPLETED" ] && break
+        [ "$STATUS" = "FAILED" ] && echo "Deployment failed — circuit breaker tripped." && exit 1
+        sleep 20
+      done
+      [ "$STATUS" != "COMPLETED" ] && echo "ERROR: Timed out waiting for deployment to stabilize." && exit 1
     - echo "Deployment complete — service is stable."
   environment:
     name: production
@@ -67,7 +84,8 @@ deploy-backend:
     VERCEL_ORG_ID: $VERCEL_ORG_ID
     VERCEL_PROJECT_ID: $VERCEL_PROJECT_ID
   rules:
-    - changes:
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
         - frontend/**/*
     - when: never
 
@@ -86,9 +104,12 @@ deploy-backend:
 #         - frontend/**/*
 #     - when: never
 
-deploy-production:
+deploy:frontend:
   extends: .deploy-base
   stage: deploy
+  needs:
+    - job: deploy:backend
+      optional: true
   script:
     - vercel pull --yes --environment=production --token=$VERCEL_TOKEN --cwd frontend
     - vercel build --prod --cwd frontend --token=$VERCEL_TOKEN
