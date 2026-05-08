@@ -19,7 +19,7 @@ test("production smoke test — full E2E flow", async ({ page }) => {
   await page.fill("#email", userB.email);
   await page.fill("#username", userB.username);
   await page.fill("#password", userB.password);
-  await page.click('button[type="submit"]');
+  await page.click('button:has-text("Create account")');
   await page.waitForURL("**/login");
 
   // ── Register User A ──
@@ -27,19 +27,19 @@ test("production smoke test — full E2E flow", async ({ page }) => {
   await page.fill("#email", userA.email);
   await page.fill("#username", userA.username);
   await page.fill("#password", userA.password);
-  await page.click('button[type="submit"]');
+  await page.click('button:has-text("Create account")');
   await page.waitForURL("**/login");
 
   // ── Step 1: Login as User A ──
   await page.fill("#email", userA.email);
   await page.fill("#password", userA.password);
-  await page.click('button[type="submit"]');
+  await page.click('button:has-text("Sign in")');
   await page.waitForURL("**/issues");
 
   // ── Step 2: Create an issue ──
   await page.goto("/issues/new");
   await page.fill("#title", `Smoke Test Issue ${ts}`);
-  await page.click('button[type="submit"]');
+  await page.click('button:has-text("Create issue")');
   await page.waitForURL(/\/issues\/\d+/);
   const issueUrl = page.url();
 
@@ -75,7 +75,7 @@ test("production smoke test — full E2E flow", async ({ page }) => {
   // ── Step 8: Login as User B (reviewer) ──
   await page.fill("#email", userB.email);
   await page.fill("#password", userB.password);
-  await page.click('button[type="submit"]');
+  await page.click('button:has-text("Sign in")');
   await page.waitForURL("**/issues");
 
   // ── Step 9: Navigate to the issue ──
