@@ -70,7 +70,7 @@ export async function loginAction(_prevState, formData) {
   }
 
   await setSession(access_token, username);
-  redirect("/");
+  redirect("/issues");
 }
 
 export async function registerAction(_prevState, formData) {
