@@ -1,6 +1,25 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+
+// Subscribe to class-attribute mutations on <html> so the button icon
+// stays in sync whenever anything (ThemeScript, toggle, etc.) changes the
+// dark class — without needing useState + useEffect.
+function subscribe(callback) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, { attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+function getSnapshot() {
+  return document.documentElement.classList.contains("dark");
+}
+
+// Server snapshot: return false so SSR and initial client renders match,
+// preventing the hydration mismatch.
+function getServerSnapshot() {
+  return false;
+}
 
 function SunIcon() {
   return (
@@ -42,10 +61,10 @@ function MoonIcon() {
 }
 
 export default function ThemeToggle() {
-  const [isDark, setIsDark] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      document.documentElement.classList.contains("dark"),
+  const isDark = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
   );
 
   const toggle = useCallback(() => {
@@ -56,7 +75,8 @@ export default function ThemeToggle() {
     } catch {
       /* ignore */
     }
-    setIsDark(next);
+    // No setState needed — useSyncExternalStore re-renders automatically
+    // when the MutationObserver fires after classList.toggle above.
   }, []);
 
   return (
