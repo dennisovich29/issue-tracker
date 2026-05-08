@@ -1,5 +1,4 @@
 variables:
-  PNPM_VERSION: "10"
   NODE_VERSION: "22"
 
 .frontend-base:
@@ -49,21 +48,21 @@ prettier-check:
 pnpm-audit:
   extends: .frontend-base
   stage: security
+  needs:
+    - job: eslint
+      optional: true
+    - job: prettier-check
+      optional: true
   script:
     - pnpm audit --audit-level=moderate
   allow_failure: true
 
-# Test: add if you have tests
-# test:
-#   extends: .frontend-base
-#   stage: test
-#   script:
-#     - pnpm test
-#   allow_failure: false
-
 build:
   extends: .frontend-base
   stage: build
+  needs:
+    - job: pnpm-audit
+      optional: true
   script:
     - pnpm build
   artifacts:

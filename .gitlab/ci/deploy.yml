@@ -1,14 +1,12 @@
 variables:
   NODE_VERSION: "22"
 
-# ── BACKEND CD (ECR → Migrate → ECS Fargate) ────────────────────────────────
+# ── BACKEND DEPLOY (ECS Fargate) ─────────────────────────────────────────────
 
 .aws-base:
   image:
     name: amazon/aws-cli:2.17.0
     entrypoint: [""]
-  before_script:
-    - yum install -y jq
   variables:
     AWS_DEFAULT_REGION: $AWS_REGION
   rules:
@@ -18,41 +16,22 @@ variables:
         - .gitlab/ci/backend.yml
     - when: never
 
-# Deploy new image to ECS service with deployment circuit breaker.
-# If new tasks fail health checks, ECS auto-rolls back.
+# Deploy by forcing ECS to pull the new :latest image.
+# No new task definition revision is needed — the existing one already
+# references :latest.  ECS circuit breaker auto-rolls back on failure.
 # Migrations run automatically via entrypoint.sh on container startup.
 deploy:backend:
   extends: .aws-base
   stage: deploy
   needs: ["docker-push"]
   script:
-    - echo "Registering new task definition revision..."
-    # Fetch current task definition (strip non-registration fields)
-    - >-
-      aws ecs describe-task-definition
-      --task-definition "${ECS_TASK_DEFINITION}"
-      --query 'taskDefinition'
-      --output json |
-      jq --arg IMAGE "${ECR_REGISTRY}/${ECR_REPOSITORY}:${CI_COMMIT_SHORT_SHA}"
-         --arg NAME "${ECS_CONTAINER_NAME}"
-         '(.containerDefinitions[] | select(.name == $NAME) | .image) = $IMAGE |
-          del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)'
-      > new-task-def.json
-    # Register the new task definition
-    - >-
-      NEW_REVISION=$(aws ecs register-task-definition
-      --cli-input-json file://new-task-def.json
-      --query 'taskDefinition.taskDefinitionArn'
-      --output text)
-    - echo "Registered - ${NEW_REVISION}"
-    # Update service to use new task definition (circuit breaker handles rollback)
+    - echo "Forcing new deployment to pull latest image..."
     - >-
       aws ecs update-service
       --cluster "${ECS_CLUSTER}"
       --service "${ECS_SERVICE}"
-      --task-definition "${NEW_REVISION}"
       --force-new-deployment
-    - echo "Deployment initiated. ECS circuit breaker will auto-rollback on failure."
+    - echo "Deployment initiated. Waiting for service to stabilize..."
     # Wait for service to stabilize (new tasks pass health checks)
     - |
       for i in $(seq 1 30); do
@@ -89,25 +68,16 @@ deploy:backend:
         - frontend/**/*
     - when: never
 
-# deploy-preview:
-#   extends: .deploy-base
-#   script:
-#     - vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --cwd frontend
-#     - vercel build --cwd frontend --token=$VERCEL_TOKEN
-#     - vercel deploy --prebuilt --cwd frontend --token=$VERCEL_TOKEN
-#   environment:
-#     name: preview/$CI_COMMIT_REF_SLUG
-#     url: https://issue-tracker-git-dev-$VERCEL_ORG_ID.vercel.app
-#   rules:
-#     - if: $CI_COMMIT_BRANCH == "dev"
-#       changes:
-#         - frontend/**/*
-#     - when: never
-
 deploy:frontend:
   extends: .deploy-base
   stage: deploy
   needs:
+    - job: eslint
+      optional: true
+    - job: prettier-check
+      optional: true
+    - job: build
+      optional: true
     - job: deploy:backend
       optional: true
   script:
@@ -119,4 +89,7 @@ deploy:frontend:
     url: https://issue-tracker-lime-psi.vercel.app
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - frontend/**/*
+        - .gitlab/ci/frontend.yml
     - when: never

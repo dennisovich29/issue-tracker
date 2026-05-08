@@ -47,6 +47,11 @@ mypy-check:
 bandit-scan:
   extends: .backend-base
   stage: security
+  needs:
+    - job: ruff-lint
+      optional: true
+    - job: mypy-check
+      optional: true
   script:
     - uv run bandit -r app/ -c pyproject.toml
   allow_failure: false
@@ -56,6 +61,9 @@ bandit-scan:
 pytest-unit:
   extends: .backend-base
   stage: test
+  needs:
+    - job: bandit-scan
+      optional: true
   script:
     - uv run pytest tests/unit/ -v --cov=app --cov-report=term-missing --cov-report=xml
   coverage: '/TOTAL.*\s+(\d+%)$/'
@@ -71,6 +79,9 @@ pytest-unit:
 pytest-integration:
   extends: .backend-base
   stage: test
+  needs:
+    - job: bandit-scan
+      optional: true
   services:
     - name: postgres:16-alpine
       alias: postgres
@@ -91,6 +102,11 @@ pytest-integration:
 # MR pipeline: build only (--no-push) to verify Dockerfile is valid
 docker-build:
   stage: build
+  needs:
+    - job: pytest-unit
+      optional: true
+    - job: pytest-integration
+      optional: true
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
@@ -110,9 +126,14 @@ docker-build:
         - backend/**/*
         - .gitlab/ci/backend.yml
 
-# Main branch: build and push to ECR with commit SHA tag
+# Main branch: build and push :latest to ECR
 docker-push:
   stage: build
+  needs:
+    - job: pytest-unit
+      optional: true
+    - job: pytest-integration
+      optional: true
   image:
     name: gcr.io/kaniko-project/executor:v1.23.2-debug
     entrypoint: [""]
@@ -131,7 +152,6 @@ docker-push:
     - /kaniko/executor
         --context "${CI_PROJECT_DIR}/backend"
         --dockerfile "${CI_PROJECT_DIR}/backend/Dockerfile"
-        --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:${CI_COMMIT_SHORT_SHA}"
         --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:latest"
         --cache=${KANIKO_CACHE}
         --cache-repo="${ECR_REGISTRY}/${ECR_REPOSITORY}/cache"
