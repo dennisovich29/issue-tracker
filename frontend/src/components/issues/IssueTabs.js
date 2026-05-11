@@ -15,7 +15,7 @@ export default function IssueTabs({ openCount, closedCount }) {
       params.set("tab", tab);
     }
     params.delete("page");
-    router.push(`/issues?${params.toString()}`);
+    router.replace(`/issues?${params.toString()}`, { scroll: false });
   };
 
   return (

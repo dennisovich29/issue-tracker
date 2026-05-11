@@ -19,13 +19,13 @@ export default function IssueFilters() {
         params.delete(key);
       }
       params.delete("page");
-      router.push(`/issues?${params.toString()}`);
+      router.replace(`/issues?${params.toString()}`, { scroll: false });
     },
     [router, searchParams],
   );
 
   const handleReset = useCallback(() => {
-    router.push("/issues");
+    router.replace("/issues", { scroll: false });
   }, [router]);
 
   return (

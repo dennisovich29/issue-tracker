@@ -18,7 +18,7 @@ export default function Pagination({ total, limit, offset }) {
     } else {
       params.set("page", String(page));
     }
-    router.push(`/issues?${params.toString()}`);
+    router.replace(`/issues?${params.toString()}`, { scroll: false });
   };
 
   if (total === 0) return null;
